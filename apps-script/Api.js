@@ -1,0 +1,54 @@
+/**
+ * Web App 入口。前端一律用 POST，body 是 JSON：{ action, token, ...參數 }。
+ * （用 text/plain 送出，瀏覽器才不會先送 CORS 預檢，Apps Script 不支援預檢。）
+ *
+ * 回傳格式：成功 { ok: true, data }，失敗 { ok: false, error: '錯誤代碼' }。
+ * 錯誤代碼由前端翻成介面文字，後端不放介面文字。
+ */
+const ACTIONS = {
+  // 不需要登入
+  login: { public: true, run: function (req) { return login_(req.name, req.pin); } },
+
+  // 需要登入
+  me: {
+    run: function (req, user) {
+      const s = getSettings_();
+      return { user: user, event: { name: s.eventName, days: s.days, shifts: s.shifts } };
+    },
+  },
+  myTasks: { run: function (req, user) { return getMyTasks_(user); } },
+};
+
+function doPost(e) {
+  try {
+    const req = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    const action = ACTIONS[req.action];
+    if (!action) throw new AppError_('unknown_action');
+    const user = action.public ? null : authenticate_(req.token);
+    return json_({ ok: true, data: action.run(req, user) });
+  } catch (err) {
+    return json_({ ok: false, error: toErrorCode_(err) });
+  }
+}
+
+/** 用瀏覽器打開 Web App 網址時，確認服務有在運作。 */
+function doGet() {
+  return json_({ ok: true, data: 'ok' });
+}
+
+function json_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+/** 預期中的錯誤（登入失敗等），帶錯誤代碼給前端。 */
+function AppError_(code) {
+  this.code = code;
+}
+
+function toErrorCode_(err) {
+  if (err instanceof AppError_) return err.code;
+  if (err instanceof SyntaxError) return 'bad_request';
+  console.error(err && err.stack || err);
+  return 'server_error';
+}

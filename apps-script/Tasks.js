@@ -1,0 +1,48 @@
+/**
+ * 我的任務：只回傳登入者自己在「排班總表」的列，依日期分組。
+ * 工作的地點、說明、注意事項、負責人依工作名稱從「工作說明」帶出。
+ */
+function getMyTasks_(user) {
+  const settings = getSettings_();
+  const rows = readTable_(SHEET.schedule).filter(function (r) { return r['志工'] === user.name; });
+
+  const jobsByName = {};
+  readTable_(SHEET.jobs).forEach(function (j) { jobsByName[j['工作名稱']] = j; });
+
+  const days = settings.days.map(function (day) {
+    const tasks = rows
+      .filter(function (r) { return r['日期'] === day; })
+      .map(function (r) { return toTask_(r, jobsByName[r['工作']]); })
+      .sort(function (a, b) { return a.start.localeCompare(b.start); });
+    return { date: day, isToday: isToday_(day), tasks: tasks };
+  });
+
+  return { days: days };
+}
+
+function toTask_(row, job) {
+  job = job || {};
+  const group = row['組別'] || '';
+  return {
+    date: row['日期'],
+    shift: row['班次'],
+    group: group.replace('★', ''),
+    isLeader: group.indexOf('★') !== -1,
+    job: row['工作'],
+    start: padTime_(row['開始']),
+    end: padTime_(row['結束']),
+    location: job['地點'] || '',
+    note: row['特殊事項'] || '',
+    description: job['工作說明'] || '',
+    caution: job['注意事項'] || '',
+    contactName: job['現場負責人'] || '',
+    contactPhone: job['負責人電話'] || '',
+    imageUrl: job['圖片連結'] || '',
+  };
+}
+
+/** 「9:00」補成「09:00」，排序和顯示才一致。 */
+function padTime_(time) {
+  const m = String(time || '').match(/^(\d{1,2}):(\d{2})/);
+  return m ? ('0' + m[1]).slice(-2) + ':' + m[2] : '';
+}
