@@ -49,6 +49,18 @@ function testLoginAndTasks() {
   });
   check_('任務都放在正確的日期底下', !others);
 
+  // 首頁
+  const home = callApi_({ action: 'home', token: token });
+  check_('可以讀到首頁資料', home.ok && home.data.days.length === me.data.event.days.length);
+  const count = function (type) {
+    return home.data.info.filter(function (i) { return i.type === type; }).length;
+  };
+  Logger.log('    資訊：緊急聯絡人 ' + count('emergency') + ' 筆、主要活動 ' + count('event') +
+    ' 筆、公告 ' + count('notice') + ' 筆');
+  const pub = callApi_({ action: 'event' });
+  check_('沒登入也讀得到活動名稱，但讀不到管理者密碼',
+    pub.ok && pub.data.name && !('adminPassword' in pub.data));
+
   Logger.log('全部測試完成。');
 }
 

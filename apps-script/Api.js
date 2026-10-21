@@ -8,16 +8,24 @@
 const ACTIONS = {
   // 不需要登入
   login: { public: true, run: function (req) { return login_(req.name, req.pin); } },
+  event: { public: true, run: function () { return getEvent_(); } },
 
   // 需要登入
-  me: {
+  me: { run: function (req, user) { return { user: user, event: getEvent_() }; } },
+  myTasks: { run: function (req, user) { return getMyTasks_(user); } },
+  // 打開 App 時一次拿齊首頁需要的資料，少等幾次網路
+  home: {
     run: function (req, user) {
-      const s = getSettings_();
-      return { user: user, event: { name: s.eventName, days: s.days, shifts: s.shifts } };
+      return { user: user, event: getEvent_(), days: getMyTasks_(user).days, info: getInfo_() };
     },
   },
-  myTasks: { run: function (req, user) { return getMyTasks_(user); } },
 };
+
+/** 活動基本資料（不含管理者密碼等內部設定）。 */
+function getEvent_() {
+  const s = getSettings_();
+  return { name: s.eventName, days: s.days, shifts: s.shifts, mapUrl: s.mapUrl };
+}
 
 function doPost(e) {
   try {
