@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>管理：重新指派</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#1E5A43}a:hover{color:#163F30}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 1300px; box-sizing: border-box; background: #F3F5F2; font-family: 'Noto Sans TC', sans-serif; color: #1C1F1D; overflow: hidden">
+<header style="background: #FFFFFF; border-bottom: 1px solid #DDE2DE; padding: 14px 16px; display: flex; align-items: center; gap: 8px">
+<a href="AdminSchedule.dc.html" aria-label="返回排班" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #1C1F1D"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></a>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<h1 style="margin: 0; font-size: 18px; font-weight: 700">編輯任務</h1>
+<div style="font-size: 13px; color: #5C635F">第 1 天 · 早班 · A 組</div>
+</div>
+</header>
+<main style="padding: 16px 16px 120px 16px; display: flex; flex-direction: column; gap: 14px">
+<section style="background: #FFFFFF; border-radius: 16px; padding: 16px 18px; display: flex; flex-direction: column; gap: 14px">
+<div style="font-size: 16px; font-weight: 700">志工</div>
+<div style="display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: #FBEDEC">
+<div style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 13px; color: #5C635F">目前</span><span style="font-size: 16px; font-weight: 700; text-decoration: line-through; color: #5C635F">志豪</span></div>
+<span style="font-size: 12px; font-weight: 700; color: #8A2A24">⚠ 這班沒空</span>
+</div>
+<div style="font-size: 14px; font-weight: 700; color: #5C635F">換成</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<label style="display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 12px; border: 2px solid #1E5A43; border-radius: 12px; background: #F2F7F4">
+<input type="radio" name="who" checked style="width: 20px; height: 20px; accent-color: #1E5A43; margin: 0">
+<div style="flex: 1; display: flex; flex-direction: column"><span style="font-size: 15px; font-weight: 700">佩君</span><span style="font-size: 12px; color: #1E5A43">有空 · 這班還沒排</span></div>
+</label>
+<label style="display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 12px; border: 1px solid #DDE2DE; border-radius: 12px">
+<input type="radio" name="who" style="width: 20px; height: 20px; accent-color: #1E5A43; margin: 0">
+<div style="flex: 1; display: flex; flex-direction: column"><span style="font-size: 15px; font-weight: 500">家豪</span><span style="font-size: 12px; color: #1E5A43">有空 · 這班還沒排</span></div>
+</label>
+<label style="display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 12px; border: 1px solid #DDE2DE; border-radius: 12px">
+<input type="radio" name="who" style="width: 20px; height: 20px; accent-color: #1E5A43; margin: 0">
+<div style="flex: 1; display: flex; flex-direction: column"><span style="font-size: 15px; font-weight: 500">小華 <span style="font-size: 12px; color: #5C635F">B 組</span></span><span style="font-size: 12px; color: #6A4100">已排：服務台 11:00–16:00（時間重疊）</span></div>
+</label>
+<button type="button" style="height: 44px; border: none; background: transparent; color: #1E5A43; font-family: inherit; font-size: 14px; font-weight: 700; text-align: left; padding: 0">看全部志工 ›</button>
+</div>
+</section>
+<section style="background: #FFFFFF; border-radius: 16px; padding: 16px 18px; display: flex; flex-direction: column; gap: 14px">
+<div style="font-size: 16px; font-weight: 700">任務內容</div>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: #5C635F">工作
+<select style="height: 48px; border: 1px solid #C9D1CC; border-radius: 10px; padding: 0 12px; background: #FFFFFF; font-family: inherit; font-size: 16px; color: #1C1F1D">
+<option>開幕式協助</option><option>服務台</option><option>攤位巡場</option>
+</select>
+</label>
+<div style="font-size: 13px; color: #5C635F; margin-top: -6px">地點：主舞台（依工作自動帶出）</div>
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px">
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: #5C635F">開始
+<input type="time" value="10:00" style="height: 48px; border: 1px solid #C9D1CC; border-radius: 10px; padding: 0 12px; font-family: inherit; font-size: 16px; color: #1C1F1D; box-sizing: border-box">
+</label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: #5C635F">結束
+<input type="time" value="10:30" style="height: 48px; border: 1px solid #C9D1CC; border-radius: 10px; padding: 0 12px; font-family: inherit; font-size: 16px; color: #1C1F1D; box-sizing: border-box">
+</label>
+</div>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: #5C635F">組別
+<select style="height: 48px; border: 1px solid #C9D1CC; border-radius: 10px; padding: 0 12px; background: #FFFFFF; font-family: inherit; font-size: 16px; color: #1C1F1D">
+<option>A</option><option>A★（組長）</option><option>B</option><option>C</option>
+</select>
+</label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: #5C635F">特殊事項（只給這個人）
+<textarea rows="3" placeholder="例：負責遞麥克風" style="border: 1px solid #C9D1CC; border-radius: 10px; padding: 10px 12px; font-family: inherit; font-size: 16px; color: #1C1F1D; resize: none"></textarea>
+</label>
+<label style="display: flex; align-items: flex-start; gap: 12px; min-height: 44px; padding-top: 4px">
+<input type="checkbox" style="width: 22px; height: 22px; accent-color: #1E5A43; margin: 2px 0 0 0; flex-shrink: 0">
+<span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 500">套用到整組</span><span style="font-size: 13px; color: #5C635F">工作、時間的修改同時套用到 A 組這班所有人</span></span>
+</label>
+</section>
+<div style="background: #FFF4E0; border-radius: 12px; padding: 12px 14px; display: flex; gap: 10px; align-items: flex-start">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7A4B00" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex-shrink: 0; margin-top: 2px"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01"></path></svg>
+<div style="font-size: 14px; line-height: 1.6; color: #6A4100">儲存後，佩君 的 App 會顯示「你的任務有更新」，需要重新確認。志豪 的這項任務會移除。</div>
+</div>
+<button type="button" style="height: 48px; border: none; background: transparent; color: #8A2A24; font-family: inherit; font-size: 15px; font-weight: 700">從這班移除這項任務</button>
+</main>
+<div style="position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 16px 20px 16px; background: #FFFFFF; border-top: 1px solid #DDE2DE; display: flex; gap: 10px">
+<a href="AdminSchedule.dc.html" style="flex: 1; height: 52px; border: 1px solid #C9D1CC; border-radius: 12px; color: #1C1F1D; font-size: 16px; text-decoration: none; display: flex; align-items: center; justify-content: center">取消</a>
+<button type="button" style="flex: 2; height: 52px; border: none; border-radius: 12px; background: #1E5A43; color: #FFFFFF; font-family: inherit; font-size: 17px; font-weight: 700">儲存</button>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1300}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

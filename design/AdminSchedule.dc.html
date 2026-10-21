@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>管理：排班</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#1E5A43}a:hover{color:#163F30}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 1300px; box-sizing: border-box; background: #F3F5F2; font-family: 'Noto Sans TC', sans-serif; color: #1C1F1D; overflow: hidden">
+<header style="background: #FFFFFF; border-bottom: 1px solid #DDE2DE; padding: 18px 16px 12px 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; align-items: center">
+<h1 style="margin: 0; font-size: 20px; font-weight: 700">管理</h1>
+<div style="font-size: 12px; color: #5C635F">更新於 11:42</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; background: #F3F5F2; border-radius: 12px; padding: 4px">
+<a href="AdminDay.dc.html" style="height: 40px; border-radius: 9px; color: #5C635F; font-size: 14px; text-decoration: none; display: flex; align-items: center; justify-content: center">總覽</a>
+<a href="AdminSchedule.dc.html" style="height: 40px; border-radius: 9px; background: #FFFFFF; color: #1E5A43; font-size: 14px; font-weight: 700; text-decoration: none; display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 3px rgba(0,0,0,0.08)">排班</a>
+<a href="AdminReports.dc.html" style="height: 40px; border-radius: 9px; color: #5C635F; font-size: 14px; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 4px">回報<span style="min-width: 18px; height: 18px; border-radius: 9px; background: #B3261E; color: #FFFFFF; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center">3</span></a>
+<a href="AdminContent.dc.html" style="height: 40px; border-radius: 9px; color: #5C635F; font-size: 14px; text-decoration: none; display: flex; align-items: center; justify-content: center">內容</a>
+</div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px">
+<button type="button" style="height: 44px; border: none; border-radius: 10px; background: #1E5A43; color: #FFFFFF; font-family: inherit; font-size: 14px; font-weight: 700">第 1 天</button>
+<button type="button" style="height: 44px; border: 1px solid #DDE2DE; border-radius: 10px; background: #FFFFFF; color: #1C1F1D; font-family: inherit; font-size: 14px">第 2 天</button>
+<button type="button" style="height: 44px; border: 1px solid #DDE2DE; border-radius: 10px; background: #FFFFFF; color: #1C1F1D; font-family: inherit; font-size: 14px">第 3 天</button>
+<button type="button" style="height: 44px; border: 1px solid #DDE2DE; border-radius: 10px; background: #FFFFFF; color: #1C1F1D; font-family: inherit; font-size: 14px">第 4 天</button>
+</div>
+<div style="display: flex; gap: 8px">
+<div style="flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: #F3F5F2; border-radius: 10px; padding: 3px">
+<button type="button" style="height: 38px; border: none; border-radius: 8px; background: #FFFFFF; color: #1E5A43; font-family: inherit; font-size: 14px; font-weight: 700">早班</button>
+<button type="button" style="height: 38px; border: none; border-radius: 8px; background: transparent; color: #5C635F; font-family: inherit; font-size: 14px">晚班</button>
+</div>
+<div style="flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: #F3F5F2; border-radius: 10px; padding: 3px">
+<button type="button" style="height: 38px; border: none; border-radius: 8px; background: #FFFFFF; color: #1E5A43; font-family: inherit; font-size: 14px; font-weight: 700">依工作</button>
+<button type="button" style="height: 38px; border: none; border-radius: 8px; background: transparent; color: #5C635F; font-family: inherit; font-size: 14px">依組別</button>
+</div>
+</div>
+</header>
+<main style="padding: 14px 16px 100px 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="background: #FFF4E0; border-radius: 12px; padding: 12px 14px; display: flex; gap: 10px; align-items: flex-start">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7A4B00" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex-shrink: 0; margin-top: 2px"><path d="M12 8v5M12 16.5h.01"></path><path d="M10.3 3.9 2.6 17.5A2 2 0 0 0 4.3 20.5h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path></svg>
+<div style="font-size: 14px; line-height: 1.6; color: #6A4100">1 筆需要處理：志豪 這班沒空</div>
+</div>
+<section style="background: #FFFFFF; border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 2px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px">
+<div style="font-size: 16px; font-weight: 700">開幕式協助 <span style="font-size: 13px; color: #5C635F; font-weight: 400">主舞台</span></div>
+<div style="font-size: 13px; color: #5C635F">2 人</div>
+</div>
+<a href="AdminReassign.dc.html" style="text-decoration: none; color: #1C1F1D; display: flex; align-items: center; gap: 10px; min-height: 52px; border-top: 1px solid #EEF1EF">
+<span style="width: 34px; height: 24px; border-radius: 6px; background: #E8F0EC; color: #1E5A43; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center">A★</span>
+<div style="flex: 1; display: flex; flex-direction: column"><span style="font-size: 15px; font-weight: 500">小明</span><span style="font-size: 12px; color: #5C635F">10:00–10:30</span></div>
+<span style="font-size: 13px; color: #1E5A43; font-weight: 700">編輯 ›</span>
+</a>
+<a href="AdminReassign.dc.html" style="text-decoration: none; color: #1C1F1D; display: flex; align-items: center; gap: 10px; min-height: 52px; border-top: 1px solid #EEF1EF">
+<span style="width: 34px; height: 24px; border-radius: 6px; background: #E8F0EC; color: #1E5A43; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center">A</span>
+<div style="flex: 1; display: flex; flex-direction: column"><span style="font-size: 15px; font-weight: 500">志豪 <span style="font-size: 11px; font-weight: 700; color: #8A2A24; background: #FBEDEC; border-radius: 6px; padding: 2px 6px">⚠ 沒空</span></span><span style="font-size: 12px; color: #5C635F">10:00–10:30</span></div>
+<span style="font-size: 13px; color: #1E5A43; font-weight: 700">換人 ›</span>
+</a>
+<button type="button" style="height: 44px; margin-top: 4px; border: 1px dashed #B9C3BD; border-radius: 10px; background: transparent; color: #1E5A43; font-family: inherit; font-size: 14px; font-weight: 700">＋ 加人</button>
+</section>
+<section style="background: #FFFFFF; border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 2px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px">
+<div style="font-size: 16px; font-weight: 700">服務台 <span style="font-size: 13px; color: #5C635F; font-weight: 400">入口 A</span></div>
+<div style="font-size: 13px; color: #5C635F">3 人</div>
+</div>
+<a href="AdminReassign.dc.html" style="text-decoration: none; color: #1C1F1D; display: flex; align-items: center; gap: 10px; min-height: 52px; border-top: 1px solid #EEF1EF">
+<span style="width: 34px; height: 24px; border-radius: 6px; background: #E8F0EC; color: #1E5A43; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center">A★</span>
+<div style="flex: 1; display: flex; flex-direction: column"><span style="font-size: 15px; font-weight: 500">小明</span><span style="font-size: 12px; color: #5C635F">10:30–15:00</span></div>
+<span style="font-size: 13px; color: #1E5A43; font-weight: 700">編輯 ›</span>
+</a>
+<a href="AdminReassign.dc.html" style="text-decoration: none; color: #1C1F1D; display: flex; align-items: center; gap: 10px; min-height: 52px; border-top: 1px solid #EEF1EF">
+<span style="width: 34px; height: 24px; border-radius: 6px; background: #EAEFF6; color: #24507A; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center">B★</span>
+<div style="flex: 1; display: flex; flex-direction: column"><span style="font-size: 15px; font-weight: 500">美玲</span><span style="font-size: 12px; color: #5C635F">11:00–16:00</span></div>
+<span style="font-size: 13px; color: #1E5A43; font-weight: 700">編輯 ›</span>
+</a>
+<a href="AdminReassign.dc.html" style="text-decoration: none; color: #1C1F1D; display: flex; align-items: center; gap: 10px; min-height: 52px; border-top: 1px solid #EEF1EF">
+<span style="width: 34px; height: 24px; border-radius: 6px; background: #EAEFF6; color: #24507A; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center">B</span>
+<div style="flex: 1; display: flex; flex-direction: column"><span style="font-size: 15px; font-weight: 500">小華</span><span style="font-size: 12px; color: #5C635F">11:00–16:00</span></div>
+<span style="font-size: 13px; color: #1E5A43; font-weight: 700">編輯 ›</span>
+</a>
+<button type="button" style="height: 44px; margin-top: 4px; border: 1px dashed #B9C3BD; border-radius: 10px; background: transparent; color: #1E5A43; font-family: inherit; font-size: 14px; font-weight: 700">＋ 加人</button>
+</section>
+<section style="background: #FFFFFF; border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 2px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px">
+<div style="font-size: 16px; font-weight: 700">攤位巡場 <span style="font-size: 13px; color: #5C635F; font-weight: 400">市集區</span></div>
+<div style="font-size: 13px; color: #5C635F">2 人</div>
+</div>
+<a href="AdminReassign.dc.html" style="text-decoration: none; color: #1C1F1D; display: flex; align-items: center; gap: 10px; min-height: 52px; border-top: 1px solid #EEF1EF">
+<span style="width: 34px; height: 24px; border-radius: 6px; background: #F6EDE4; color: #7A4B00; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center">C★</span>
+<div style="flex: 1; display: flex; flex-direction: column"><span style="font-size: 15px; font-weight: 500">雅婷</span><span style="font-size: 12px; color: #5C635F">11:00–16:00</span></div>
+<span style="font-size: 13px; color: #1E5A43; font-weight: 700">編輯 ›</span>
+</a>
+<a href="AdminReassign.dc.html" style="text-decoration: none; color: #1C1F1D; display: flex; align-items: center; gap: 10px; min-height: 52px; border-top: 1px solid #EEF1EF">
+<span style="width: 34px; height: 24px; border-radius: 6px; background: #F6EDE4; color: #7A4B00; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center">C</span>
+<div style="flex: 1; display: flex; flex-direction: column"><span style="font-size: 15px; font-weight: 500">俊宏</span><span style="font-size: 12px; color: #5C635F">11:00–16:00</span></div>
+<span style="font-size: 13px; color: #1E5A43; font-weight: 700">編輯 ›</span>
+</a>
+<button type="button" style="height: 44px; margin-top: 4px; border: 1px dashed #B9C3BD; border-radius: 10px; background: transparent; color: #1E5A43; font-family: inherit; font-size: 14px; font-weight: 700">＋ 加人</button>
+</section>
+<section style="background: #FFFFFF; border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px">
+<div style="font-size: 16px; font-weight: 700">有空但未排班</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<button type="button" style="height: 36px; border: 1px solid #1E5A43; border-radius: 18px; background: #FFFFFF; color: #1E5A43; font-family: inherit; font-size: 14px; padding: 0 14px">＋ 佩君</button>
+<button type="button" style="height: 36px; border: 1px solid #1E5A43; border-radius: 18px; background: #FFFFFF; color: #1E5A43; font-family: inherit; font-size: 14px; padding: 0 14px">＋ 家豪</button>
+</div>
+</section>
+</main>
+<nav style="position: absolute; left: 0; right: 0; bottom: 0; height: 76px; background: #FFFFFF; border-top: 1px solid #DDE2DE; display: flex">
+<a href="Main.dc.html" style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-decoration: none; color: #5C635F; font-size: 12px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"></path></svg>首頁</a>
+<a href="Today.dc.html" style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-decoration: none; color: #5C635F; font-size: 12px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"></path></svg>任務</a>
+<a href="Map.dc.html" style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-decoration: none; color: #5C635F; font-size: 12px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"></path></svg>地圖</a>
+<a href="Report.dc.html" style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-decoration: none; color: #5C635F; font-size: 12px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"></path></svg>回報</a>
+<a href="AdminDay.dc.html" style="position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-decoration: none; color: #1E5A43; font-size: 12px; font-weight: 700"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6z"></path></svg>管理<span style="position: absolute; top: 12px; right: 22px; width: 9px; height: 9px; border-radius: 5px; background: #B3261E"></span></a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1300}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+# macOS
+.DS_Store
+
+# 編輯器
+.vscode/
+.idea/
+
+# clasp 個人設定（含登入資訊）
+.clasprc.json
+
+# 真實資料不要進 repo
+*.xlsx
+*.csv
+.env
