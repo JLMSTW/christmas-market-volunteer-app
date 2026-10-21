@@ -5,37 +5,64 @@ import { loginView } from './views/login.js';
 import { homeView } from './views/home.js';
 import { tasksView } from './views/tasks.js';
 import { taskView } from './views/task.js';
+import { noticeView } from './views/notice.js';
+import { reportView } from './views/report.js';
 import { defaultDayIndex } from './model.js';
 
 // 打開 App 後超過這麼久，回到畫面時重新讀一次資料
 const REFRESH_AFTER_MS = 60 * 1000;
 
 const root = document.getElementById('app');
-const state = { data: null, loadedAt: 0, loading: null };
+const state = { data: null, loadedAt: 0, loading: null, opened: new Set() };
+
+/** 傳給各畫面用的工具。 */
+const ctx = {
+  /** 送出寫入動作（簽到、確認等）。成功後用後端回傳的最新資料重畫；失敗時丟出錯誤給畫面顯示。 */
+  async act(action, params) {
+    try {
+      const data = await call(action, params);
+      if (data) { state.data = data; state.loadedAt = Date.now(); }
+      render({ keepScroll: true });
+    } catch (err) {
+      if (err.code === 'auth_required') logout();
+      throw err;
+    }
+  },
+  /** 記錄第一次打開志工須知或某天任務的時間。不等結果，失敗也不影響畫面。 */
+  markOpened(item, date) {
+    const key = item + ':' + (date || '');
+    if (state.opened.has(key)) return;
+    state.opened.add(key);
+    call('markOpened', { item, date }).catch(() => state.opened.delete(key));
+  },
+  logout,
+};
 
 /**
  * 網址 hash 對應畫面：
  *   #/            首頁
  *   #/tasks       我的任務（預設日）    #/tasks/1    第 2 天
  *   #/tasks/1/0   第 2 天第 1 項任務的說明
- *   #/map  #/report  #/login
+ *   #/notice  #/map  #/report  #/login
  */
 const ROUTES = [
   [/^#\/login$/, () => loginView(afterLogin), { public: true }],
-  [/^(#\/?)?$/, () => homeView(state.data, logout)],
-  [/^#\/tasks(?:\/(\d+))?$/, (m) => tasksView(state.data, pickDay(m[1]), selectDay)],
+  [/^(#\/?)?$/, () => homeView(state.data, ctx)],
+  [/^#\/tasks(?:\/(\d+))?$/, (m) => tasksView(state.data, pickDay(m[1]), selectDay, ctx)],
   [/^#\/tasks\/(\d+)\/(\d+)$/, (m) => taskView(state.data, Number(m[1]), Number(m[2]))],
+  [/^#\/notice$/, () => noticeView(state.data, ctx)],
   [/^#\/map$/, () => comingSoonView('map')],
-  [/^#\/report$/, () => comingSoonView('report')],
+  [/^#\/report$/, () => reportView(state.data, ctx)],
 ];
 
-async function render() {
+async function render(opts) {
+  const keepScroll = opts && opts.keepScroll;
   const hash = location.hash;
-  const match = ROUTES.map(([re, view, opts]) => [hash.match(re), view, opts || {}]).find(([m]) => m);
+  const match = ROUTES.map(([re, view, o]) => [hash.match(re), view, o || {}]).find(([m]) => m);
   if (!match) { location.replace('#/'); return; }
-  const [m, view, opts] = match;
+  const [m, view, routeOpts] = match;
 
-  if (!opts.public) {
+  if (!routeOpts.public) {
     if (!getToken()) { location.replace('#/login'); return; }
     if (!state.data) {
       show(messageScreen(t('loading')));
@@ -43,8 +70,9 @@ async function render() {
       if (!ok || location.hash !== hash) return;
     }
   }
+  const y = window.scrollY;
   show(view(m));
-  window.scrollTo(0, 0);
+  window.scrollTo(0, keepScroll ? y : 0);
 }
 
 function show(nodes) {
@@ -58,7 +86,7 @@ async function load() {
       .then((data) => { state.data = data; state.loadedAt = Date.now(); return true; })
       .catch((err) => {
         if (err.code === 'auth_required') { state.data = null; location.replace('#/login'); return false; }
-        if (!state.data) show(messageScreen(errorText(err.code), { label: t('retry'), run: render }));
+        if (!state.data) show(messageScreen(errorText(err.code), { label: t('retry'), run: () => render() }));
         return false;
       })
       .finally(() => { state.loading = null; });
@@ -74,17 +102,19 @@ function pickDay(param) {
 function selectDay(i) {
   // 切換天數不留在瀏覽紀錄裡，按返回鍵直接回上一個畫面
   history.replaceState(null, '', `#/tasks/${i}`);
-  render();
+  render({ keepScroll: true });
 }
 
 function afterLogin() {
   state.data = null;
+  state.opened.clear();
   location.hash = '#/';
 }
 
 function logout() {
   setToken(null);
   state.data = null;
+  state.opened.clear();
   location.hash = '#/login';
 }
 
@@ -92,8 +122,8 @@ function logout() {
 document.addEventListener('visibilitychange', async () => {
   if (document.visibilityState !== 'visible' || !state.data) return;
   if (Date.now() - state.loadedAt < REFRESH_AFTER_MS) return;
-  if (await load()) render();
+  if (await load()) render({ keepScroll: true });
 });
 
-window.addEventListener('hashchange', render);
+window.addEventListener('hashchange', () => render());
 render();

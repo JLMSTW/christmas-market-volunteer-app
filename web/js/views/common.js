@@ -1,5 +1,5 @@
 import { h, icon } from '../dom.js';
-import { t } from '../i18n.js';
+import { t, errorText } from '../i18n.js';
 
 const TABS = [
   { key: 'home', href: '#/', label: 'navHome' },
@@ -28,6 +28,46 @@ export function messageScreen(text, action) {
   return h('main', { class: 'message' },
     h('p', {}, text),
     action ? h('button', { type: 'button', class: 'btn btn-outline', onclick: action.run }, action.label) : null);
+}
+
+/**
+ * 送出動作的按鈕：按下後顯示「處理中…」並停用，失敗時在 errorEl 顯示錯誤。
+ * 成功時整個畫面會重畫，所以不用自己恢復按鈕。
+ */
+export function actionButton(label, className, run, errorEl) {
+  const button = h('button', { type: 'button', class: className }, label);
+  button.addEventListener('click', async () => {
+    if (button.disabled) return;
+    button.disabled = true;
+    button.textContent = t('sending');
+    if (errorEl) errorEl.textContent = '';
+    try {
+      await run();
+    } catch (err) {
+      if (errorEl) errorEl.textContent = errorText(err.code);
+      button.disabled = false;
+      button.textContent = label;
+    }
+  });
+  return button;
+}
+
+/** 錯誤訊息的位置（沒有內容時不佔空間）。 */
+export function errorBox() {
+  return h('p', { class: 'form-error', role: 'alert' });
+}
+
+/** 打勾才能按的確認區塊（志工須知、任務確認）。 */
+export function confirmBlock(checkLabel, buttonLabel, run, className) {
+  const error = errorBox();
+  const button = actionButton(buttonLabel, 'btn btn-primary', run, error);
+  button.disabled = true;
+  const checkbox = h('input', { type: 'checkbox', class: 'check' });
+  checkbox.addEventListener('change', () => { button.disabled = !checkbox.checked; });
+  return h('section', { class: className || 'card' },
+    h('label', { class: 'check-label' }, checkbox, checkLabel),
+    error,
+    button);
 }
 
 /** 還沒做的畫面。 */

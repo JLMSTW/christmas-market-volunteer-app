@@ -17,19 +17,72 @@ const SHEET = {
 
 const TIME_ZONE = Session.getScriptTimeZone();
 
-/** 讀一個分頁，第一列當欄位名稱，回傳物件陣列。略過整列空白的列。 */
-function readTable_(sheetName) {
+function getSheet_(sheetName) {
   const sheet = SpreadsheetApp.getActive().getSheetByName(sheetName);
   if (!sheet) throw new Error('找不到分頁：' + sheetName);
-  const values = sheet.getDataRange().getDisplayValues();
+  return sheet;
+}
+
+/**
+ * 讀一個分頁，第一列當欄位名稱，回傳物件陣列。略過整列空白的列。
+ * 每個物件的 _row 是它在分頁裡的列號，更新資料時用。
+ */
+function readTable_(sheetName) {
+  const values = getSheet_(sheetName).getDataRange().getDisplayValues();
   const headers = values[0].map(function (h) { return h.trim(); });
   return values.slice(1)
-    .filter(function (row) { return row.some(function (v) { return v !== ''; }); })
-    .map(function (row) {
-      const obj = {};
-      headers.forEach(function (h, i) { if (h) obj[h] = row[i].trim(); });
-      return obj;
-    });
+    .map(function (row, i) {
+      const obj = { _row: i + 2 };
+      headers.forEach(function (h, j) { if (h) obj[h] = row[j].trim(); });
+      return { obj: obj, blank: !row.some(function (v) { return v !== ''; }) };
+    })
+    .filter(function (x) { return !x.blank; })
+    .map(function (x) { return x.obj; });
+}
+
+/** 依欄位名稱找欄號（1 起算）。缺欄位時直接報錯，提醒要在 Sheets 加上。 */
+function columnIndex_(sheet, header) {
+  const headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getDisplayValues()[0]
+    .map(function (h) { return h.trim(); });
+  const i = headers.indexOf(header);
+  if (i === -1) throw new Error('「' + sheet.getName() + '」缺少欄位：' + header);
+  return i + 1;
+}
+
+/** 在分頁最後加一列。record 的 key 是欄位名稱；一律存成純文字，Sheets 才不會自動轉格式。 */
+function appendRecord_(sheetName, record) {
+  const sheet = getSheet_(sheetName);
+  const width = sheet.getLastColumn();
+  const row = new Array(width).fill('');
+  Object.keys(record).forEach(function (key) {
+    row[columnIndex_(sheet, key) - 1] = record[key];
+  });
+  const range = sheet.getRange(sheet.getLastRow() + 1, 1, 1, width);
+  range.setNumberFormat('@').setValues([row]);
+}
+
+/** 更新某一列的幾個欄位。 */
+function updateRecord_(sheetName, rowNumber, fields) {
+  const sheet = getSheet_(sheetName);
+  Object.keys(fields).forEach(function (key) {
+    sheet.getRange(rowNumber, columnIndex_(sheet, key)).setNumberFormat('@').setValue(fields[key]);
+  });
+}
+
+/** 寫入時上鎖，避免兩個人同時寫造成重複或覆蓋。 */
+function withLock_(fn) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    return fn();
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** 現在時間的文字，例如 format 'HH:mm' → 11:05。 */
+function nowText_(format) {
+  return Utilities.formatDate(new Date(), TIME_ZONE, format);
 }
 
 /**
@@ -66,10 +119,28 @@ function dayNumber_(label) {
   return Number(label.replace(/\D/g, ''));
 }
 
-/** 比對「12/3（四）」這類日期文字和今天的月/日。只比月日，不看年份。 */
+/**
+ * 比對「12/3（四）」這類日期文字和今天的月/日。只比月日，不看年份。
+ * 有設定模擬活動日（testAsDay1）時，改用模擬的日期。
+ */
 function isToday_(dayLabel) {
+  const testDay = getTestDay_();
+  if (testDay) return dayLabel === testDay;
   const m = dayLabel.match(/(\d{1,2})\/(\d{1,2})/);
   if (!m) return false;
   const today = Utilities.formatDate(new Date(), TIME_ZONE, 'M/d');
   return Number(m[1]) + '/' + Number(m[2]) === today;
+}
+
+/** 今天是哪一個活動日（日期文字），不是活動日回傳空字串。 */
+function todayLabel_(settings) {
+  return settings.days.filter(isToday_)[0] || '';
+}
+
+let testDayCache_;
+function getTestDay_() {
+  if (testDayCache_ === undefined) {
+    testDayCache_ = PropertiesService.getScriptProperties().getProperty('TEST_DAY') || '';
+  }
+  return testDayCache_;
 }

@@ -1,10 +1,10 @@
 import { h, telHref } from '../dom.js';
 import { t } from '../i18n.js';
-import { navBar } from './common.js';
+import { navBar, actionButton, errorBox } from './common.js';
 import { todayIndex, currentOrNextTask, infoForDay, timeRange } from '../model.js';
 
-export function homeView(data, onLogout) {
-  const { user, event, days, info } = data;
+export function homeView(data, ctx) {
+  const { user, event, days, info, status } = data;
   const ti = todayIndex(days);
   const today = ti !== -1 ? days[ti] : null;
   const date = today ? today.date : null;
@@ -17,15 +17,45 @@ export function homeView(data, onLogout) {
         ? t('dayAndDate', { n: ti + 1, date })
         : t('eventDates', { first: event.days[0] || '', last: event.days[event.days.length - 1] || '' }))),
     h('main', { class: 'content overlap' },
-      today ? todayTasksCard(today, ti) : upcomingTaskCard(days),
+      today && (today.tasks.length > 0 || status.checkIn) ? checkinCard(status, ctx) : null,
+      status.noticeConfirmed ? null : noticeReminder(),
+      today ? todayTasksCard(today, ti, status.tasks[today.date]) : upcomingTaskCard(days),
       date ? eventsCard(infoForDay(info, 'event', date)) : null,
       noticesCard(infoForDay(info, 'notice', date)),
       emergencyCard(infoForDay(info, 'emergency', date)),
       h('p', { class: 'hint center' },
         user.name + ' · ',
-        h('button', { type: 'button', class: 'link', onclick: onLogout }, t('logout')))),
+        h('button', { type: 'button', class: 'link', onclick: ctx.logout }, t('logout')))),
     navBar('home'),
   ];
+}
+
+/** 今日簽到：未簽到 → 簽到按鈕；已簽到 → 簽退按鈕；已簽退 → 只顯示時間。 */
+function checkinCard(status, ctx) {
+  const error = errorBox();
+  let label;
+  let button = null;
+  if (!status.checkIn) {
+    label = h('div', { class: 'status status-alert' }, t('checkinNotYet'));
+    button = actionButton(t('checkinButton'), 'btn btn-primary', () => ctx.act('checkIn'), error);
+  } else if (!status.checkOut) {
+    label = h('div', { class: 'status status-ok' }, t('checkinDone', { time: status.checkIn }));
+    button = actionButton(t('checkoutButton'), 'btn btn-outline', () => ctx.act('checkOut'), error);
+  } else {
+    label = h('div', { class: 'status' }, t('checkoutDone', { time: status.checkOut }));
+  }
+  return h('section', { class: 'card' },
+    h('div', { class: 'card-head' }, h('h2', {}, t('checkinTitle')), label),
+    error,
+    button);
+}
+
+function noticeReminder() {
+  return h('a', { class: 'card card-alert reminder', href: '#/notice' },
+    h('div', { class: 'grow' },
+      h('div', { class: 'reminder-title' }, t('homeNoticeReminder')),
+      h('div', { class: 'hint' }, t('homeNoticeReminderSub'))),
+    h('span', { class: 'chevron alert-chevron', 'aria-hidden': 'true' }, '›'));
 }
 
 function greeting(name) {
@@ -47,7 +77,13 @@ function taskLink(dayIndex, taskIndex, label, task) {
     task.location ? h('div', { class: 'task-sub' }, task.location) : null);
 }
 
-function todayTasksCard(day, dayIndex) {
+const COUNT_KEYS = {
+  confirmed: 'homeTaskCountConfirmed',
+  updated: 'homeTaskCountUpdated',
+  none: 'homeTaskCountNotConfirmed',
+};
+
+function todayTasksCard(day, dayIndex, confirmStatus) {
   const card = h('section', { class: 'card' }, cardHeader(t('homeMyTasks'), t('homeAllTasks'), `#/tasks/${dayIndex}`));
   if (day.tasks.length === 0) {
     card.append(h('p', { class: 'muted' }, t('homeNoTaskToday')));
@@ -60,7 +96,9 @@ function todayTasksCard(day, dayIndex) {
   } else {
     card.append(h('p', { class: 'muted' }, t('homeDoneToday')));
   }
-  card.append(h('p', { class: 'hint' }, t('homeTaskCount', { n: day.tasks.length })));
+  const status = confirmStatus || 'none';
+  card.append(h('p', { class: status === 'updated' ? 'hint warn-text' : 'hint' },
+    t(COUNT_KEYS[status], { n: day.tasks.length })));
   return card;
 }
 

@@ -13,13 +13,31 @@ const ACTIONS = {
   // 需要登入
   me: { run: function (req, user) { return { user: user, event: getEvent_() }; } },
   myTasks: { run: function (req, user) { return getMyTasks_(user); } },
-  // 打開 App 時一次拿齊首頁需要的資料，少等幾次網路
-  home: {
-    run: function (req, user) {
-      return { user: user, event: getEvent_(), days: getMyTasks_(user).days, info: getInfo_() };
-    },
-  },
+  // 打開 App 時一次拿齊需要的資料，少等幾次網路
+  home: { run: function (req, user) { return getHome_(user); } },
+
+  // 寫入：做完都回傳最新的 home 資料，前端直接換掉，不用再讀一次
+  checkIn: { run: function (req, user) { checkIn_(user); return getHome_(user); } },
+  checkOut: { run: function (req, user) { checkOut_(user); return getHome_(user); } },
+  markOpened: { run: function (req, user) { markOpened_(user, req.item, req.date); return null; } },
+  confirmNotice: { run: function (req, user) { confirmNotice_(user); return getHome_(user); } },
+  confirmTasks: { run: function (req, user) { confirmTasks_(user, req.date); return getHome_(user); } },
+  submitReport: { run: function (req, user) { submitReport_(user, req.category, req.text); return getHome_(user); } },
 };
+
+function getHome_(user) {
+  const settings = getSettings_();
+  const days = getMyTasks_(user).days;
+  return {
+    user: user,
+    event: getEvent_(),
+    days: days,
+    info: getInfo_(),
+    notice: getNotice_(),
+    status: getStatus_(user, settings, days),
+    reports: getMyReports_(user),
+  };
+}
 
 /** 活動基本資料（不含管理者密碼等內部設定）。 */
 function getEvent_() {

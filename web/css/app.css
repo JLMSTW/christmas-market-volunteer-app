@@ -261,6 +261,106 @@ h2 { font-size: 16px; font-weight: 700; }
 .form-error:empty { display: none; }
 .form-error { color: var(--alert-text); background: var(--alert-bg); border-radius: 10px; padding: 10px 12px; font-size: 14px; }
 
+.form textarea {
+  width: 100%;
+  border: 1px solid #C9D1CC;
+  border-radius: 12px;
+  padding: 12px;
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 1.6;
+  resize: none;
+  color: var(--text);
+}
+.form textarea:focus { outline: 2px solid var(--primary); outline-offset: 1px; border-color: var(--primary); }
+
+/* 打勾＋確認 */
+.check-label { display: flex; align-items: center; gap: 12px; font-size: 15px; min-height: 44px; cursor: pointer; }
+.check { width: 22px; height: 22px; margin: 0; accent-color: var(--primary); flex-shrink: 0; }
+.done-text { color: var(--primary); font-weight: 700; text-align: center; }
+
+/* ---- 簽到、提醒 ---- */
+
+.status { font-size: 13px; font-weight: 500; color: var(--text-2); }
+.status-alert { color: var(--alert-text); }
+.status-ok { color: var(--primary); }
+.warn-text { color: var(--warn-text); font-weight: 500; }
+
+.reminder { flex-direction: row; align-items: center; gap: 12px; padding: 16px 18px; }
+.reminder-title { font-size: 15px; font-weight: 700; color: var(--alert-text); }
+.alert-chevron { font-size: 22px; color: var(--alert-text); }
+
+.banner-warn, .banner-ok {
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.banner-warn { background: var(--warn-bg); color: var(--warn-text); }
+.banner-ok { background: var(--primary-soft); color: var(--primary); font-weight: 500; }
+
+/* ---- 志工須知 ---- */
+
+.bar-title { font-size: 18px; font-weight: 700; }
+.notice-title { color: var(--primary); }
+.content.with-footer { padding-bottom: calc(180px + env(safe-area-inset-bottom)); }
+.sticky-footer {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-width: 480px;
+  margin: 0 auto;
+  background: var(--white);
+  border-top: 1px solid var(--line);
+  padding: 16px 16px calc(24px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* ---- 回報 ---- */
+
+.emergency {
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  background: #A8322B;
+  color: var(--white);
+}
+.emergency-title { font-size: 17px; font-weight: 700; }
+.emergency-sub { font-size: 13px; }
+
+.report-form { gap: 12px; }
+.choices { margin: 0; padding: 0; border: none; }
+.choices legend { font-size: 14px; font-weight: 500; margin-bottom: 10px; padding: 0; }
+.choice-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.choice {
+  height: 48px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--white);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+.choice[aria-pressed="true"] {
+  border: 2px solid var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-weight: 700;
+}
+.report-form label { font-size: 14px; font-weight: 500; margin-top: 0; }
+.context { background: var(--bg); border-radius: 10px; padding: 10px 12px; font-size: 13px; color: var(--text-2); }
+
+.report-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.report-text { font-size: 15px; white-space: pre-line; }
+.badge { flex-shrink: 0; font-size: 12px; font-weight: 700; border-radius: 6px; padding: 4px 8px; }
+.badge-done { color: var(--primary); background: var(--primary-soft); }
+.badge-open { color: var(--warn-text); background: var(--warn-bg); }
+
 /* ---- 狀態訊息 ---- */
 
 .message {
