@@ -1,7 +1,9 @@
 import { call, getToken, setToken, getAdminToken } from './api.js';
 import { t, errorText } from './i18n.js';
 import { messageScreen, comingSoonView, setNavState } from './views/common.js';
-import { adminPasswordView, adminReportsView, adminComingSoonView } from './views/admin.js';
+import {
+  adminPasswordView, adminReportsView, adminComingSoonView, adminAttendanceView, adminDayView,
+} from './views/admin.js';
 import { loginView } from './views/login.js';
 import { homeView } from './views/home.js';
 import { tasksView } from './views/tasks.js';
@@ -19,6 +21,8 @@ const root = document.getElementById('app');
 const state = {
   data: null, loadedAt: 0, loading: null, opened: new Set(),
   admin: null, adminLoading: null, reportFilter: 'open',
+  // 總覽選的日期班次；null 時由後端決定（今天、現在的班次）
+  adminSlot: null,
 };
 
 /** 傳給各畫面用的工具。 */
@@ -44,10 +48,10 @@ const ctx = {
   logout,
 };
 
-/** 管理頁面的寫入動作：成功後用後端回傳的最新回報清單重畫。 */
+/** 管理頁面的寫入動作：成功後用後端回傳的最新管理資料重畫。 */
 async function adminAct(action, params) {
   try {
-    state.admin = await call(action, params);
+    state.admin = await call(action, Object.assign({}, state.adminSlot, params));
     render({ keepScroll: true });
   } catch (err) {
     if (err.code === 'auth_required') logout();
@@ -72,10 +76,12 @@ const ROUTES = [
   [/^#\/notice$/, () => noticeView(state.data, ctx)],
   [/^#\/map$/, () => comingSoonView('map')],
   [/^#\/report$/, () => reportView(state.data, ctx)],
-  // 總覽還沒做好前，「管理」先打開回報清單
-  [/^#\/admin\/?$/, () => { location.replace('#/admin/reports'); return null; }],
+  // 全天場景還沒做好前，「管理」先打開出勤狀況
+  [/^#\/admin\/?$/, () => { location.replace('#/admin/overview'); return null; }],
+  [/^#\/admin\/overview$/, () => adminAttendanceView(state.admin, selectAdminSlot), { admin: true }],
+  [/^#\/admin\/overview\/day$/, () => adminDayView(state.admin), { admin: true }],
   [/^#\/admin\/reports$/, () => adminReportsView(state.admin, state.reportFilter, selectReportFilter, adminAct), { admin: true }],
-  [/^#\/admin\/(overview|schedule|content)$/, (m) => adminComingSoonView(m[1], state.admin), { admin: true }],
+  [/^#\/admin\/(schedule|content)$/, (m) => adminComingSoonView(m[1], state.admin), { admin: true }],
 ];
 
 async function render(opts) {
@@ -129,7 +135,7 @@ function updateNav() {
  */
 async function loadAdmin() {
   if (!state.adminLoading) {
-    state.adminLoading = call('adminReports')
+    state.adminLoading = call('adminData', state.adminSlot || {})
       .then((data) => { state.admin = data; return 'ok'; })
       .catch((err) => {
         if (err.code === 'auth_required') { logout(); return 'error'; }
@@ -140,6 +146,15 @@ async function loadAdmin() {
       .finally(() => { state.adminLoading = null; });
   }
   return state.adminLoading;
+}
+
+/** 換總覽的日期班次：重新讀資料後重畫。讀取中選單會先停用。 */
+async function selectAdminSlot(slot) {
+  state.adminSlot = slot;
+  if (state.adminLoading) await state.adminLoading; // 等自動更新讀完，免得拿到舊班次的資料
+  const result = await loadAdmin();
+  if (result === 'ok') render({ keepScroll: true });
+  else if (result === 'auth') render();
 }
 
 function selectReportFilter(filter) {

@@ -5,19 +5,30 @@
 function getMyTasks_(user) {
   const settings = getSettings_();
   const rows = readTable_(SHEET.schedule).filter(function (r) { return r['志工'] === user.name; });
-
-  const jobsByName = {};
-  readTable_(SHEET.jobs).forEach(function (j) { jobsByName[j['工作名稱']] = j; });
+  const jobsByName = getJobsByName_();
 
   const days = settings.days.map(function (day) {
-    const tasks = rows
-      .filter(function (r) { return r['日期'] === day; })
-      .map(function (r) { return toTask_(r, jobsByName[r['工作']]); })
-      .sort(function (a, b) { return a.start.localeCompare(b.start); });
-    return { date: day, isToday: isToday_(day), tasks: tasks };
+    return { date: day, isToday: isToday_(day), tasks: tasksOfDay_(rows, day, jobsByName) };
   });
 
   return { days: days };
+}
+
+/**
+ * 某人某一天的任務（rows 已經篩成這個人的列），依開始時間排序。
+ * 任務確認的摘要用這個順序算，所以志工端和管理端都要經過這裡。
+ */
+function tasksOfDay_(rows, day, jobsByName) {
+  return rows
+    .filter(function (r) { return r['日期'] === day; })
+    .map(function (r) { return toTask_(r, jobsByName[r['工作']]); })
+    .sort(function (a, b) { return a.start.localeCompare(b.start); });
+}
+
+function getJobsByName_() {
+  const jobsByName = {};
+  readTable_(SHEET.jobs).forEach(function (j) { jobsByName[j['工作名稱']] = j; });
+  return jobsByName;
 }
 
 function toTask_(row, job) {

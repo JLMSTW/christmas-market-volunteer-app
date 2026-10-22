@@ -26,15 +26,30 @@ const ACTIONS = {
 
   // 管理者：先用密碼換管理者憑證，之後的管理功能都要帶著（admin: true）
   adminLogin: { run: function (req, user) { return adminLogin_(user, req.password); } },
-  adminReports: { admin: true, run: function () { return adminReports_(); } },
+  // 管理頁面一次讀齊：回報清單＋選定日期班次的出勤狀況
+  adminData: { admin: true, run: function (req) { return getAdminData_(req.date, req.shift); } },
   adminUpdateReport: {
     admin: true,
     run: function (req) {
       adminUpdateReport_(req.id, req.time, req.volunteer, req.status, req.note);
-      return adminReports_();
+      return getAdminData_(req.date, req.shift);
     },
   },
 };
+
+/** date、shift 沒給時，用今天和現在的班次（活動前用第 1 天第 1 班）。 */
+function getAdminData_(date, shift) {
+  const settings = getSettings_();
+  const slot = date && shift ? { date: date, shift: shift } : defaultSlot_(settings);
+  const reports = adminReports_();
+  return {
+    updatedAt: reports.updatedAt,
+    reports: reports.reports,
+    days: settings.days,
+    shifts: settings.shifts,
+    attendance: adminAttendance_(slot.date, slot.shift),
+  };
+}
 
 function getHome_(user) {
   const settings = getSettings_();

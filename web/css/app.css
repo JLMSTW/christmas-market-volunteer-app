@@ -408,6 +408,61 @@ h2 { font-size: 16px; font-weight: 700; }
   justify-content: center;
 }
 
+.segmented-soft { background: #E3E8E5; }
+.segmented-soft a { height: 38px; border-radius: 8px; }
+
+.slot-select {
+  height: 44px;
+  border: none;
+  border-radius: 12px;
+  padding: 0 40px 0 14px;
+  background: var(--primary) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center;
+  color: var(--white);
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+.slot-select:disabled { opacity: 0.6; }
+
+.stat-grid { display: grid; gap: 8px; }
+.stat-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.stat-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.stat {
+  background: var(--white);
+  border-radius: 14px;
+  padding: 14px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.stat-number { font-size: 22px; font-weight: 700; }
+.stat-total { font-size: 14px; color: var(--text-2); font-weight: 500; }
+.stat-bar { height: 6px; border-radius: 3px; background: #E3E8E5; overflow: hidden; }
+.stat-fill { height: 6px; border-radius: 3px; background: var(--primary); }
+.stat-fill-warn { background: #B76E00; }
+
+.people-card { gap: 4px; padding: 16px 18px; }
+.people-card h2 { margin-bottom: 6px; }
+.person-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 6px 0;
+  border-bottom: 1px solid #EEF1EF;
+}
+.person-row:last-child { border-bottom: none; }
+.person-issues { font-size: 12px; }
+.btn-call-sm { height: 36px; padding: 0 14px; border-radius: 18px; font-size: 14px; }
+.done-text.left { text-align: left; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { font-size: 14px; background: var(--primary-soft); color: var(--primary); border-radius: 16px; padding: 6px 12px; }
+
 .report-card { gap: 10px; padding: 16px 18px; }
 .report-card .report-text { line-height: 1.6; }
 .tag { font-size: 12px; font-weight: 700; border-radius: 6px; padding: 3px 8px; }

@@ -140,6 +140,71 @@ function testCheckInConfirmReport() {
 }
 
 /**
+ * 總覽「出勤狀況」的測試。會暫時模擬活動日、寫入「簽到」「確認紀錄」，測完自動還原。
+ */
+function testAttendance() {
+  const volunteers = readTable_(SHEET.volunteers);
+  const admin = volunteers.filter(function (x) { return x['角色'] === '管理者'; })[0];
+  const vol = volunteers.filter(function (x) { return x['角色'] !== '管理者'; })[0];
+  const adminLoginToken = callApi_({ action: 'login', name: admin['姓名'], pin: phoneLast4_(admin['手機']) }).data.token;
+  const volToken = callApi_({ action: 'login', name: vol['姓名'], pin: phoneLast4_(vol['手機']) }).data.token;
+  const adminToken = signAdminToken_(admin['姓名'], getAdminPassword_());
+  const snapshots = [SHEET.checkins, SHEET.confirmations].map(snapshotSheet_);
+  const previousTestDay = getTestDay_();
+  const adminApi = function (params) {
+    return callApi_(Object.assign({ action: 'adminData', token: adminLoginToken, adminToken: adminToken }, params));
+  };
+  const personIn = function (res) {
+    return res.data.attendance.people.filter(function (p) { return p.name === vol['姓名']; })[0];
+  };
+
+  try {
+    const firstDay = callApi_({ action: 'myTasks', token: volToken }).data.days
+      .filter(function (d) { return d.tasks.length > 0; })[0];
+    const shift = firstDay.tasks[0].shift;
+    setTestDay_(firstDay.date);
+    Logger.log('    模擬今天＝' + firstDay.date + '，看' + shift);
+
+    const def = adminApi({});
+    check_('沒指定時，預設顯示今天', def.ok && def.data.attendance.date === firstDay.date);
+
+    let res = adminApi({ date: firstDay.date, shift: shift });
+    let p = personIn(res);
+    check_(vol['姓名'] + ' 在這班的名單裡', Boolean(p));
+    check_('今天的班會統計簽到', res.data.attendance.checkinApplies);
+
+    // 先清掉這個人的紀錄，從「都還沒做」開始
+    restoreSheet_({ name: SHEET.checkins, values: [[]].concat(snapshots[0].values.slice(1).filter(function (r) { return r[0] !== vol['姓名']; })) });
+    restoreSheet_({ name: SHEET.confirmations, values: [[]].concat(snapshots[1].values.slice(1).filter(function (r) { return r[0] !== vol['姓名']; })) });
+    p = personIn(adminApi({ date: firstDay.date, shift: shift }));
+    check_('還沒簽到、沒確認時，三項都是未完成', !p.checkedIn && !p.noticeConfirmed && p.taskStatus === 'none');
+
+    callApi_({ action: 'checkIn', token: volToken });
+    callApi_({ action: 'confirmNotice', token: volToken });
+    callApi_({ action: 'confirmTasks', token: volToken, date: firstDay.date });
+    res = adminApi({ date: firstDay.date, shift: shift });
+    p = personIn(res);
+    check_('志工簽到、確認後，總覽看到三項都完成', p.checkedIn && p.noticeConfirmed && p.taskStatus === 'confirmed');
+
+    const a = res.data.attendance;
+    const count = function (fn) { return a.people.filter(fn).length + ' / ' + a.people.length; };
+    Logger.log('    簽到 ' + count(function (x) { return x.checkedIn; }) +
+      '｜志工須知 ' + count(function (x) { return x.noticeConfirmed; }) +
+      '｜任務確認 ' + count(function (x) { return x.taskStatus === 'confirmed'; }));
+    Logger.log('    有空但未排班：' + (a.available.join('、') || '（沒有）'));
+
+    const later = adminApi({ date: res.data.days[res.data.days.length - 1], shift: shift });
+    check_('還沒到的日子不統計簽到', later.ok && !later.data.attendance.checkinApplies);
+    check_('不存在的日期會被擋下', adminApi({ date: '13/40', shift: shift }).error === 'bad_request');
+  } finally {
+    snapshots.forEach(restoreSheet_);
+    setTestDay_(previousTestDay);
+    Logger.log('    已還原「簽到」「確認紀錄」和模擬活動日設定。');
+  }
+  Logger.log('全部測試完成。');
+}
+
+/**
  * 第 5 步（管理者密碼、回報清單）的測試。
  * 會暫時寫入「回報」，測完自動還原。記錄裡不會出現密碼和電話。
  */
@@ -162,19 +227,19 @@ function testAdminReports() {
     const wrong = callApi_({ action: 'adminLogin', token: adminToken0, password: password + 'x' });
     check_('密碼錯誤進不去', !wrong.ok && wrong.error === 'admin_failed');
     CacheService.getScriptCache().remove('adminfail:' + admin['姓名']);
-    const noPass = callApi_({ action: 'adminReports', token: adminToken0 });
+    const noPass = callApi_({ action: 'adminData', token: adminToken0 });
     check_('沒輸入密碼讀不到回報清單', !noPass.ok && noPass.error === 'admin_required');
     const ok = callApi_({ action: 'adminLogin', token: adminToken0, password: password });
     check_('密碼正確可以進入', ok.ok && Boolean(ok.data.adminToken));
     const adminToken = ok.data.adminToken;
-    const stolen = callApi_({ action: 'adminReports', token: volToken, adminToken: adminToken });
+    const stolen = callApi_({ action: 'adminData', token: volToken, adminToken: adminToken });
     check_('一般志工拿到管理者憑證也沒用', !stolen.ok && stolen.error === 'forbidden');
 
     // 回報清單
     callApi_({ action: 'submitReport', token: volToken, category: 'staffing', text: '測試：管理者回報清單' });
     const home = callApi_({ action: 'home', token: adminToken0 });
     check_('管理者首頁有未處理回報數', home.data.openReports >= 1);
-    let list = callApi_({ action: 'adminReports', token: adminToken0, adminToken: adminToken });
+    let list = callApi_({ action: 'adminData', token: adminToken0, adminToken: adminToken });
     const r = list.data.reports[0];
     check_('回報清單最上面是剛送出的回報', r.text === '測試：管理者回報清單' && r.status === 'open');
     check_('回報附上志工電話', r.phone !== '');
