@@ -1,6 +1,7 @@
-import { call, getToken, setToken } from './api.js';
+import { call, getToken, setToken, getAdminToken } from './api.js';
 import { t, errorText } from './i18n.js';
-import { messageScreen, comingSoonView } from './views/common.js';
+import { messageScreen, comingSoonView, setNavState } from './views/common.js';
+import { adminPasswordView, adminReportsView, adminComingSoonView } from './views/admin.js';
 import { loginView } from './views/login.js';
 import { homeView } from './views/home.js';
 import { tasksView } from './views/tasks.js';
@@ -11,9 +12,14 @@ import { defaultDayIndex } from './model.js';
 
 // 打開 App 後超過這麼久，回到畫面時重新讀一次資料
 const REFRESH_AFTER_MS = 60 * 1000;
+// 管理頁面開著時，每隔這麼久自動更新
+const ADMIN_REFRESH_MS = 60 * 1000;
 
 const root = document.getElementById('app');
-const state = { data: null, loadedAt: 0, loading: null, opened: new Set() };
+const state = {
+  data: null, loadedAt: 0, loading: null, opened: new Set(),
+  admin: null, adminLoading: null, reportFilter: 'open',
+};
 
 /** 傳給各畫面用的工具。 */
 const ctx = {
@@ -38,12 +44,25 @@ const ctx = {
   logout,
 };
 
+/** 管理頁面的寫入動作：成功後用後端回傳的最新回報清單重畫。 */
+async function adminAct(action, params) {
+  try {
+    state.admin = await call(action, params);
+    render({ keepScroll: true });
+  } catch (err) {
+    if (err.code === 'auth_required') logout();
+    else if (err.code === 'admin_required' || err.code === 'forbidden') { state.admin = null; render(); }
+    throw err;
+  }
+}
+
 /**
  * 網址 hash 對應畫面：
  *   #/            首頁
  *   #/tasks       我的任務（預設日）    #/tasks/1    第 2 天
  *   #/tasks/1/0   第 2 天第 1 項任務的說明
  *   #/notice  #/map  #/report  #/login
+ *   #/admin/overview  #/admin/schedule  #/admin/reports  #/admin/content（管理者）
  */
 const ROUTES = [
   [/^#\/login$/, () => loginView(afterLogin), { public: true }],
@@ -53,6 +72,10 @@ const ROUTES = [
   [/^#\/notice$/, () => noticeView(state.data, ctx)],
   [/^#\/map$/, () => comingSoonView('map')],
   [/^#\/report$/, () => reportView(state.data, ctx)],
+  // 總覽還沒做好前，「管理」先打開回報清單
+  [/^#\/admin\/?$/, () => { location.replace('#/admin/reports'); return null; }],
+  [/^#\/admin\/reports$/, () => adminReportsView(state.admin, state.reportFilter, selectReportFilter, adminAct), { admin: true }],
+  [/^#\/admin\/(overview|schedule|content)$/, (m) => adminComingSoonView(m[1], state.admin), { admin: true }],
 ];
 
 async function render(opts) {
@@ -70,9 +93,58 @@ async function render(opts) {
       if (!ok || location.hash !== hash) return;
     }
   }
+
+  if (routeOpts.admin) {
+    if (!state.data.user.isAdmin) { location.replace('#/'); return; }
+    if (!getAdminToken()) { state.admin = null; updateNav(); show(adminPasswordView(() => render())); return; }
+    if (!state.admin) {
+      show(messageScreen(t('loading')));
+      const result = await loadAdmin();
+      if (location.hash !== hash) return;
+      if (result === 'auth') { render(); return; } // 憑證失效：重畫後會顯示密碼畫面
+      if (result !== 'ok') return; // 其他錯誤：loadAdmin 已顯示錯誤畫面
+    }
+  }
+
+  updateNav();
   const y = window.scrollY;
-  show(view(m));
+  const nodes = view(m);
+  if (!nodes) return;
+  show(nodes);
   window.scrollTo(0, keepScroll ? y : 0);
+}
+
+/** 「管理」分頁的紅點：有回報清單時用清單的數字（比較新），否則用首頁資料的數字。 */
+function updateNav() {
+  if (!state.data) return;
+  const open = state.admin
+    ? state.admin.reports.filter((r) => r.status === 'open').length
+    : state.data.openReports;
+  setNavState(state.data.user.isAdmin, open);
+}
+
+/**
+ * 讀回報清單。回傳 'ok'、'auth'（憑證失效，已清掉）或 'error'。
+ * 第一次讀就失敗時顯示錯誤畫面；自動更新失敗時保留舊資料，不打擾。
+ */
+async function loadAdmin() {
+  if (!state.adminLoading) {
+    state.adminLoading = call('adminReports')
+      .then((data) => { state.admin = data; return 'ok'; })
+      .catch((err) => {
+        if (err.code === 'auth_required') { logout(); return 'error'; }
+        if (err.code === 'admin_required' || err.code === 'forbidden') { state.admin = null; return 'auth'; }
+        if (!state.admin) show(messageScreen(errorText(err.code), { label: t('retry'), run: () => render() }));
+        return 'error';
+      })
+      .finally(() => { state.adminLoading = null; });
+  }
+  return state.adminLoading;
+}
+
+function selectReportFilter(filter) {
+  state.reportFilter = filter;
+  render({ keepScroll: true });
 }
 
 function show(nodes) {
@@ -107,6 +179,7 @@ function selectDay(i) {
 
 function afterLogin() {
   state.data = null;
+  state.admin = null;
   state.opened.clear();
   location.hash = '#/';
 }
@@ -114,9 +187,20 @@ function afterLogin() {
 function logout() {
   setToken(null);
   state.data = null;
+  state.admin = null;
   state.opened.clear();
   location.hash = '#/login';
 }
+
+// 管理頁面開著時每分鐘更新。正在輸入處理備註時先不更新，免得打到一半被清掉。
+setInterval(async () => {
+  if (!location.hash.startsWith('#/admin') || !state.admin || document.visibilityState !== 'visible') return;
+  const focused = document.activeElement;
+  if (focused && (focused.tagName === 'INPUT' || focused.tagName === 'TEXTAREA')) return;
+  const result = await loadAdmin();
+  if (result === 'ok') render({ keepScroll: true });
+  else if (result === 'auth') render();
+}, ADMIN_REFRESH_MS);
 
 // 從背景回到 App 時，資料太舊就重新讀
 document.addEventListener('visibilitychange', async () => {

@@ -139,6 +139,121 @@ function testCheckInConfirmReport() {
   Logger.log('全部測試完成。');
 }
 
+/**
+ * 第 5 步（管理者密碼、回報清單）的測試。
+ * 會暫時寫入「回報」，測完自動還原。記錄裡不會出現密碼和電話。
+ */
+function testAdminReports() {
+  const volunteers = readTable_(SHEET.volunteers);
+  const admin = volunteers.filter(function (x) { return x['角色'] === '管理者'; })[0];
+  const vol = volunteers.filter(function (x) { return x['角色'] !== '管理者'; })[0];
+  check_('「志工」分頁至少有一位管理者', Boolean(admin));
+  const adminToken0 = callApi_({ action: 'login', name: admin['姓名'], pin: phoneLast4_(admin['手機']) }).data.token;
+  const volToken = callApi_({ action: 'login', name: vol['姓名'], pin: phoneLast4_(vol['手機']) }).data.token;
+  const snapshot = snapshotSheet_(SHEET.reports);
+
+  try {
+    const password = getSettings_().adminPassword;
+    check_('「設定」已經填了管理者密碼', Boolean(password) && password !== ADMIN_PASSWORD_PLACEHOLDER);
+
+    // 密碼
+    const notAdmin = callApi_({ action: 'adminLogin', token: volToken, password: password });
+    check_('一般志工就算知道密碼也進不了管理頁面', !notAdmin.ok && notAdmin.error === 'forbidden');
+    const wrong = callApi_({ action: 'adminLogin', token: adminToken0, password: password + 'x' });
+    check_('密碼錯誤進不去', !wrong.ok && wrong.error === 'admin_failed');
+    CacheService.getScriptCache().remove('adminfail:' + admin['姓名']);
+    const noPass = callApi_({ action: 'adminReports', token: adminToken0 });
+    check_('沒輸入密碼讀不到回報清單', !noPass.ok && noPass.error === 'admin_required');
+    const ok = callApi_({ action: 'adminLogin', token: adminToken0, password: password });
+    check_('密碼正確可以進入', ok.ok && Boolean(ok.data.adminToken));
+    const adminToken = ok.data.adminToken;
+    const stolen = callApi_({ action: 'adminReports', token: volToken, adminToken: adminToken });
+    check_('一般志工拿到管理者憑證也沒用', !stolen.ok && stolen.error === 'forbidden');
+
+    // 回報清單
+    callApi_({ action: 'submitReport', token: volToken, category: 'staffing', text: '測試：管理者回報清單' });
+    const home = callApi_({ action: 'home', token: adminToken0 });
+    check_('管理者首頁有未處理回報數', home.data.openReports >= 1);
+    let list = callApi_({ action: 'adminReports', token: adminToken0, adminToken: adminToken });
+    const r = list.data.reports[0];
+    check_('回報清單最上面是剛送出的回報', r.text === '測試：管理者回報清單' && r.status === 'open');
+    check_('回報附上志工電話', r.phone !== '');
+    Logger.log('    ' + r.time + ' ' + r.volunteer + ' · ' + (r.group ? r.group + ' 組' + (r.isLeader ? '組長' : '') : '無組別') +
+      ' · ' + (r.job || '無工作') + ' · ' + r.categoryText);
+
+    list = callApi_({
+      action: 'adminUpdateReport', token: adminToken0, adminToken: adminToken,
+      id: r.id, time: r.time, volunteer: r.volunteer, status: 'done', note: '測試備註',
+    });
+    const updated = list.data.reports[0];
+    check_('可以標成已處理並寫備註', updated.status === 'done' && updated.note === '測試備註');
+    const mine = callApi_({ action: 'home', token: volToken }).data.reports[0];
+    check_('志工那邊看到狀態變成已處理', mine.status === 'done');
+
+    const bad = callApi_({
+      action: 'adminUpdateReport', token: adminToken0, adminToken: adminToken,
+      id: r.id, time: 'xx', volunteer: r.volunteer, status: 'open', note: '',
+    });
+    check_('回報對不上時不會改錯列', !bad.ok && bad.error === 'report_changed');
+  } finally {
+    restoreSheet_(snapshot);
+    Logger.log('    已還原「回報」。');
+  }
+  Logger.log('全部測試完成。');
+}
+
+/**
+ * 錯 5 次鎖定的測試。會暫時在「志工」分頁的「登入鎖定」欄寫入鎖定，測完自動清掉。
+ */
+function testLoginLock() {
+  const volunteers = readTable_(SHEET.volunteers);
+  const admin = volunteers.filter(function (x) { return x['角色'] === '管理者'; })[0];
+  const vol = volunteers.filter(function (x) { return x['角色'] !== '管理者'; })[0];
+  check_('「志工」分頁有「登入鎖定」欄位',
+    (function () { try { columnIndex_(getSheet_(SHEET.volunteers), LOCK_COLUMN); return true; } catch (e) { return false; } })());
+  check_('測試用的兩個人目前都沒有被鎖定', !vol[LOCK_COLUMN] && !admin[LOCK_COLUMN]);
+
+  const pin = phoneLast4_(vol['手機']);
+  const wrongPin = pin === '0000' ? '1111' : '0000';
+  const lockOf = function (person) { return findVolunteer_(person['姓名'])[LOCK_COLUMN] || ''; };
+
+  try {
+    // 志工登入
+    for (let i = 1; i <= 4; i++) {
+      callApi_({ action: 'login', name: vol['姓名'], pin: wrongPin });
+    }
+    check_('錯 4 次還沒鎖', lockOf(vol) === '');
+    const fifth = callApi_({ action: 'login', name: vol['姓名'], pin: wrongPin });
+    check_('錯第 5 次被鎖定，顯示請聯絡管理者', fifth.error === 'login_locked');
+    check_('「登入鎖定」欄寫入鎖定原因', lockOf(vol).indexOf(LOCK_LOGIN) === 0);
+    Logger.log('    「登入鎖定」欄：' + lockOf(vol));
+    check_('鎖定後就算末 4 碼正確也進不去',
+      callApi_({ action: 'login', name: vol['姓名'], pin: pin }).error === 'login_locked');
+    updateRecord_(SHEET.volunteers, findVolunteer_(vol['姓名'])._row, { [LOCK_COLUMN]: '' });
+    check_('管理者清空那一格後可以登入', callApi_({ action: 'login', name: vol['姓名'], pin: pin }).ok);
+
+    // 管理者密碼
+    const password = getSettings_().adminPassword;
+    const adminToken = callApi_({ action: 'login', name: admin['姓名'], pin: phoneLast4_(admin['手機']) }).data.token;
+    let res;
+    for (let i = 1; i <= 5; i++) {
+      res = callApi_({ action: 'adminLogin', token: adminToken, password: password + 'x' });
+    }
+    check_('管理者密碼錯 5 次被鎖定', res.error === 'admin_locked' && lockOf(admin).indexOf(LOCK_ADMIN) === 0);
+    check_('鎖定後密碼正確也進不了管理頁面',
+      callApi_({ action: 'adminLogin', token: adminToken, password: password }).error === 'admin_locked');
+    check_('管理者密碼被鎖，一般登入照常可以用',
+      callApi_({ action: 'login', name: admin['姓名'], pin: phoneLast4_(admin['手機']) }).ok);
+  } finally {
+    [vol, admin].forEach(function (p) {
+      updateRecord_(SHEET.volunteers, findVolunteer_(p['姓名'])._row, { [LOCK_COLUMN]: '' });
+      CacheService.getScriptCache().removeAll(['fail:' + p['姓名'], 'adminfail:' + p['姓名']]);
+    });
+    Logger.log('    已清除測試造成的鎖定。');
+  }
+  Logger.log('全部測試完成。');
+}
+
 function snapshotSheet_(sheetName) {
   const sheet = getSheet_(sheetName);
   return { name: sheetName, values: sheet.getDataRange().getValues() };

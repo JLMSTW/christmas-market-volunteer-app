@@ -8,14 +8,29 @@ const TABS = [
   { key: 'report', href: '#/report', label: 'navReport' },
 ];
 
+const ADMIN_TAB = { key: 'admin', href: '#/admin', label: 'navAdmin' };
+
+// 管理者才顯示「管理」分頁；有未處理回報時加紅點。由 app.js 依登入者設定。
+const navState = { isAdmin: false, openReports: 0 };
+export function setNavState(isAdmin, openReports) {
+  navState.isAdmin = Boolean(isAdmin);
+  navState.openReports = openReports || 0;
+}
+
 /** 底部導覽列。active 是目前分頁的 key。 */
 export function navBar(active) {
+  const tabs = navState.isAdmin ? TABS.concat(ADMIN_TAB) : TABS;
   return h('nav', { class: 'nav' },
-    TABS.map((tab) => h('a', {
+    tabs.map((tab) => h('a', {
       href: tab.href,
       class: tab.key === active ? 'is-active' : null,
       'aria-current': tab.key === active ? 'page' : null,
-    }, icon(tab.key), t(tab.label))));
+    },
+    icon(tab.key),
+    t(tab.label),
+    tab === ADMIN_TAB && navState.openReports > 0
+      ? h('span', { class: 'nav-dot', 'aria-label': t('navAdminDot', { n: navState.openReports }) })
+      : null)));
 }
 
 /** 白底標題列 + 內容，例如「我的任務」。 */

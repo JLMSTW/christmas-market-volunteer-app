@@ -23,6 +23,17 @@ const ACTIONS = {
   confirmNotice: { run: function (req, user) { confirmNotice_(user); return getHome_(user); } },
   confirmTasks: { run: function (req, user) { confirmTasks_(user, req.date); return getHome_(user); } },
   submitReport: { run: function (req, user) { submitReport_(user, req.category, req.text); return getHome_(user); } },
+
+  // 管理者：先用密碼換管理者憑證，之後的管理功能都要帶著（admin: true）
+  adminLogin: { run: function (req, user) { return adminLogin_(user, req.password); } },
+  adminReports: { admin: true, run: function () { return adminReports_(); } },
+  adminUpdateReport: {
+    admin: true,
+    run: function (req) {
+      adminUpdateReport_(req.id, req.time, req.volunteer, req.status, req.note);
+      return adminReports_();
+    },
+  },
 };
 
 function getHome_(user) {
@@ -36,6 +47,8 @@ function getHome_(user) {
     notice: getNotice_(),
     status: getStatus_(user, settings, days),
     reports: getMyReports_(user),
+    // 只有管理者拿得到，給「管理」分頁的紅點用
+    openReports: user.isAdmin ? countOpenReports_() : 0,
   };
 }
 
@@ -51,6 +64,7 @@ function doPost(e) {
     const action = ACTIONS[req.action];
     if (!action) throw new AppError_('unknown_action');
     const user = action.public ? null : authenticate_(req.token);
+    if (action.admin) requireAdmin_(user, req.adminToken);
     return json_({ ok: true, data: action.run(req, user) });
   } catch (err) {
     return json_({ ok: false, error: toErrorCode_(err) });

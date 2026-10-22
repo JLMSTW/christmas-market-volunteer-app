@@ -17,7 +17,7 @@ export default {
 
   // 錯誤訊息（key 對應後端回傳的錯誤代碼）
   error_login_failed: '姓名或手機末 4 碼不對，請再確認一次。',
-  error_login_locked: '錯太多次了，請 15 分鐘後再試。',
+  error_login_locked: '錯太多次了，請聯絡管理者。',
   error_auth_required: '請重新登入。',
   error_network: '連不上網路，請確認網路後再試一次。',
   error_server_error: '系統出了問題，請稍後再試。',
@@ -26,6 +26,12 @@ export default {
   error_no_tasks: '這天沒有排班，不需要確認。',
   error_report_empty: '請寫一下發生什麼事。',
   error_report_too_long: '說明太長了，請精簡到 1000 字以內。',
+  error_forbidden: '你沒有管理者權限。',
+  error_admin_failed: '密碼不對，請再確認一次。',
+  error_admin_locked: '錯太多次了，請聯絡管理者。',
+  error_admin_required: '請重新輸入管理者密碼。',
+  error_admin_not_set: '還沒設定管理者密碼，請先在總表「設定」分頁填寫。',
+  error_report_changed: '這則回報在總表裡被改過，請重新整理後再試。',
   error_unknown: '發生錯誤，請稍後再試。',
 
   // 問候
@@ -128,6 +134,33 @@ export default {
   navTasks: '任務',
   navMap: '地圖',
   navReport: '回報',
+  navAdmin: '管理',
+  navAdminDot: '有 {n} 則未處理回報',
+
+  // 管理
+  adminTitle: '管理',
+  adminUpdatedAt: '更新於 {time}',
+  adminTabOverview: '總覽',
+  adminTabSchedule: '排班',
+  adminTabReports: '回報',
+  adminTabContent: '內容',
+  adminPasswordTitle: '管理者密碼',
+  adminPasswordHint: '第一次進入管理頁面需要輸入密碼，之後這支手機會保持登入。',
+  adminPasswordLabel: '密碼',
+  adminPasswordSubmit: '進入',
+  adminReportsOpen: '未處理（{n}）',
+  adminReportsDone: '已處理（{n}）',
+  adminReportsNoneOpen: '目前沒有未處理的回報。',
+  adminReportsNoneDone: '還沒有已處理的回報。',
+  adminReportGroup: '{group} 組',
+  adminReportLeader: '{group} 組組長',
+  adminReportShift: '第 {n} 天{shift}',
+  adminReportNote: '處理備註',
+  adminReportNotePlaceholder: '例：已請廠商送兩條過去',
+  adminReportGoSchedule: '去排班',
+  adminReportDone: '已處理',
+  adminReportReopen: '改回未處理',
+  adminReportSaveNote: '儲存備註',
 
   // 還沒做的畫面
   comingSoon: '這個功能還在準備中。',

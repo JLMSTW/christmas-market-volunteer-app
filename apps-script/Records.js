@@ -170,8 +170,7 @@ function currentTask_(user) {
 
 /** 自己送出的回報，新的在前。 */
 function getMyReports_(user) {
-  const codes = {};
-  Object.keys(REPORT_CATEGORIES).forEach(function (k) { codes[REPORT_CATEGORIES[k]] = k; });
+  const codes = reportCategoryCodes_();
   return readTable_(SHEET.reports)
     .filter(function (r) { return r['志工'] === user.name; })
     .reverse()

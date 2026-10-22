@@ -4,27 +4,64 @@
  * 每次驗證都會重新查「志工」分頁，所以從名單刪掉的人會立刻失效，角色改了也立刻生效。
  */
 const MAX_FAILED_LOGINS = 5;
-const LOCK_SECONDS = 15 * 60;
+// 錯誤次數在這段時間內累計（CacheService 最長 6 小時）
+const FAIL_WINDOW_SECONDS = 6 * 60 * 60;
+
+/**
+ * 錯太多次會在「志工」分頁的「登入鎖定」欄寫入鎖定原因，要管理者清空那一格才解鎖。
+ * 「鎖定：管理者密碼」只擋管理頁面；其他任何內容（包括管理者手動填的）都會擋登入。
+ */
+const LOCK_COLUMN = '登入鎖定';
+const LOCK_LOGIN = '鎖定：登入';
+const LOCK_ADMIN = '鎖定：管理者密碼';
 
 function login_(name, pin) {
   name = String(name || '').trim();
   pin = String(pin || '').trim();
   if (!name || !/^\d{4}$/.test(pin)) throw new AppError_('login_failed');
 
-  // 同一個姓名連續輸錯太多次，暫時鎖住，避免有人一直試末 4 碼
-  const cache = CacheService.getScriptCache();
-  const failKey = 'fail:' + name;
-  const fails = Number(cache.get(failKey) || 0);
-  if (fails >= MAX_FAILED_LOGINS) throw new AppError_('login_locked');
-
   const volunteer = findVolunteer_(name);
+  if (volunteer && isLoginLocked_(volunteer)) throw new AppError_('login_locked');
+
   if (!volunteer || phoneLast4_(volunteer['手機']) !== pin) {
-    cache.put(failKey, String(fails + 1), LOCK_SECONDS);
+    // 不在名單上的姓名沒有地方記鎖定，只用錯誤次數擋，回應跟鎖定的人一樣
+    if (recordFailure_('fail:' + name, volunteer, LOCK_LOGIN)) throw new AppError_('login_locked');
     throw new AppError_('login_failed');
   }
 
-  cache.remove(failKey);
+  CacheService.getScriptCache().remove('fail:' + name);
   return { token: signToken_(volunteer['姓名']), user: toUser_(volunteer) };
+}
+
+function isLoginLocked_(volunteer) {
+  const lock = volunteer[LOCK_COLUMN] || '';
+  return lock !== '' && lock.indexOf(LOCK_ADMIN) !== 0;
+}
+
+function isAdminLocked_(volunteer) {
+  return (volunteer[LOCK_COLUMN] || '') !== '';
+}
+
+/**
+ * 記一次錯誤。達到上限時，名單上的人在「登入鎖定」欄寫入鎖定原因。
+ * 回傳是否已鎖定。
+ */
+function recordFailure_(failKey, volunteer, lockLabel) {
+  const cache = CacheService.getScriptCache();
+  const fails = Number(cache.get(failKey) || 0) + 1;
+  if (fails < MAX_FAILED_LOGINS) {
+    cache.put(failKey, String(fails), FAIL_WINDOW_SECONDS);
+    return false;
+  }
+  if (volunteer) {
+    cache.remove(failKey); // 鎖定改由 Sheets 記，管理者清空那格後重新計算
+    withLock_(function () {
+      updateRecord_(SHEET.volunteers, volunteer._row, { [LOCK_COLUMN]: lockLabel + '（' + nowText_('M/d HH:mm') + '）' });
+    });
+  } else {
+    cache.put(failKey, String(fails), FAIL_WINDOW_SECONDS);
+  }
+  return true;
 }
 
 /** 驗證 token，回傳目前的使用者；無效就丟出 auth_required。 */
