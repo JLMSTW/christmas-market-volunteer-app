@@ -121,7 +121,7 @@ function eventsCard(events) {
   return h('section', { class: 'card' },
     h('h2', {}, t('homeEvents')),
     events.map((ev) => h('div', { class: 'event-row' },
-      h('div', { class: 'event-time' }, ev.time),
+      h('div', { class: 'event-time' }, ev.end ? `${ev.time}–${ev.end}` : ev.time),
       h('div', {}, ev.text))));
 }
 

@@ -187,11 +187,12 @@ function shiftBars(shifts, x) {
   }, `${s.name} ${s.start}–${s.end}`));
 }
 
+/** 主要活動：單一時間畫成標記；有結束時間（13:00～22:00）的畫成一整段。 */
 function eventMarks(events, x) {
   return events.filter((ev) => ev.time).map((ev) => h('span', {
-    class: 'tl-event',
-    style: `left: ${x(ev.time)}px`,
-  }, `${ev.time} ${ev.text}`));
+    class: 'tl-event' + (ev.end ? ' tl-event-range' : ''),
+    style: `left: ${x(ev.time)}px` + (ev.end ? `; width: ${x(ev.end) - x(ev.time)}px` : ''),
+  }, ev.end ? `${ev.time}–${ev.end} ${ev.text}` : `${ev.time} ${ev.text}`));
 }
 
 /**
@@ -247,7 +248,7 @@ function hourRange(day, shifts) {
   const times = []
     .concat(shifts.flatMap((s) => [s.start, s.end]))
     .concat(day.tasks.flatMap((x) => [x.start, x.end]))
-    .concat(day.events.map((ev) => ev.time))
+    .concat(day.events.flatMap((ev) => [ev.time, ev.end]))
     .filter(Boolean)
     .map(minutes);
   if (times.length === 0) return { start: 9, end: 22 };

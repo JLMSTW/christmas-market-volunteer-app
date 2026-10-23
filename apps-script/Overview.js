@@ -115,7 +115,7 @@ function adminDay_(date) {
     jobs: usedJobs,
     events: getInfo_()
       .filter(function (i) { return i.type === 'event' && (!i.date || i.date === date); })
-      .map(function (i) { return { time: i.time, text: i.text }; }),
+      .map(function (i) { return { time: i.time, end: i.end, text: i.text }; }),
   };
 }
 

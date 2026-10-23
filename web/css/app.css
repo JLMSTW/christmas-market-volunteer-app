@@ -192,7 +192,7 @@ h2 { font-size: 16px; font-weight: 700; }
 /* ---- 首頁 ---- */
 
 .event-row { display: flex; gap: 14px; font-size: 15px; }
-.event-time { width: 48px; flex-shrink: 0; color: var(--primary); font-weight: 700; }
+.event-time { min-width: 48px; flex-shrink: 0; color: var(--primary); font-weight: 700; white-space: nowrap; }
 .notice { white-space: pre-line; }
 
 .contact-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
@@ -562,6 +562,8 @@ h2 { font-size: 16px; font-weight: 700; }
   white-space: nowrap;
   overflow: hidden;
 }
+.tl-event { z-index: 1; }
+.tl-event-range { z-index: 0; overflow: hidden; border-radius: 0 6px 6px 0; }
 a.tl-bar { color: var(--text); text-decoration: none; }
 .tl-bar-unavailable { background: var(--alert-bg); border: 1px dashed var(--alert-dot); }
 
