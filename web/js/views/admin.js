@@ -47,7 +47,7 @@ export function adminPasswordView(onSuccess) {
 }
 
 /** 管理頁面的共同外框：標題、更新時間、4 個分頁。 */
-function adminShell(active, admin, extraHeader, body) {
+export function adminShell(active, admin, extraHeader, body) {
   const open = admin ? admin.reports.filter((r) => r.status === 'open').length : 0;
   return [
     h('header', { class: 'bar' },
@@ -75,19 +75,14 @@ export function adminComingSoonView(tabKey, admin) {
 // ---- 總覽 ----
 
 /** 總覽上方的「全天場景／出勤狀況」切換。 */
-function overviewSwitch(active) {
+export function overviewSwitch(active) {
   return h('nav', { class: 'segmented segmented-2 segmented-soft' },
-    [['day', '#/admin/overview/day', 'adminOverviewDay'], ['attendance', '#/admin/overview', 'adminOverviewAttendance']]
+    [['day', '#/admin/overview', 'adminOverviewDay'], ['attendance', '#/admin/overview/attendance', 'adminOverviewAttendance']]
       .map(([key, href, label]) => h('a', {
         href,
         class: key === active ? 'is-active' : null,
         'aria-current': key === active ? 'page' : null,
       }, t(label))));
-}
-
-export function adminDayView(admin) {
-  return adminShell('overview', admin, null,
-    h('main', { class: 'content' }, overviewSwitch('day'), h('section', { class: 'card muted' }, t('comingSoon'))));
 }
 
 /** 出勤狀況：選日期班次，看簽到、須知、任務確認的人數，以及還沒完成的人。 */

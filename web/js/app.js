@@ -2,8 +2,9 @@ import { call, getToken, setToken, getAdminToken } from './api.js';
 import { t, errorText } from './i18n.js';
 import { messageScreen, comingSoonView, setNavState } from './views/common.js';
 import {
-  adminPasswordView, adminReportsView, adminComingSoonView, adminAttendanceView, adminDayView,
+  adminPasswordView, adminReportsView, adminComingSoonView, adminAttendanceView,
 } from './views/admin.js';
+import { adminDayView } from './views/adminDay.js';
 import { loginView } from './views/login.js';
 import { homeView } from './views/home.js';
 import { tasksView } from './views/tasks.js';
@@ -76,10 +77,10 @@ const ROUTES = [
   [/^#\/notice$/, () => noticeView(state.data, ctx)],
   [/^#\/map$/, () => comingSoonView('map')],
   [/^#\/report$/, () => reportView(state.data, ctx)],
-  // 全天場景還沒做好前，「管理」先打開出勤狀況
+  // 「管理」先打開總覽的全天場景（設計稿的預設畫面）
   [/^#\/admin\/?$/, () => { location.replace('#/admin/overview'); return null; }],
-  [/^#\/admin\/overview$/, () => adminAttendanceView(state.admin, selectAdminSlot), { admin: true }],
-  [/^#\/admin\/overview\/day$/, () => adminDayView(state.admin), { admin: true }],
+  [/^#\/admin\/overview$/, () => adminDayView(state.admin, selectAdminDay), { admin: true }],
+  [/^#\/admin\/overview\/attendance$/, () => adminAttendanceView(state.admin, selectAdminSlot), { admin: true }],
   [/^#\/admin\/reports$/, () => adminReportsView(state.admin, state.reportFilter, selectReportFilter, adminAct), { admin: true }],
   [/^#\/admin\/(schedule|content)$/, (m) => adminComingSoonView(m[1], state.admin), { admin: true }],
 ];
@@ -155,6 +156,11 @@ async function selectAdminSlot(slot) {
   const result = await loadAdmin();
   if (result === 'ok') render({ keepScroll: true });
   else if (result === 'auth') render();
+}
+
+/** 全天場景換日期：班次沿用出勤狀況目前選的。 */
+function selectAdminDay(date) {
+  return selectAdminSlot({ date, shift: state.admin.attendance.shift });
 }
 
 function selectReportFilter(filter) {

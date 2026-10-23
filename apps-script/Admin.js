@@ -59,7 +59,7 @@ function adminReports_() {
   const settings = getSettings_();
   const phones = {};
   readTable_(SHEET.volunteers).forEach(function (v) { phones[v['姓名']] = v['手機']; });
-  const schedule = readTable_(SHEET.schedule);
+  const schedule = readSchedule_();
   const codes = reportCategoryCodes_();
 
   const reports = readTable_(SHEET.reports).reverse().map(function (r) {

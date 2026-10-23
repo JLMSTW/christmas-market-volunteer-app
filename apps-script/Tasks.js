@@ -4,7 +4,7 @@
  */
 function getMyTasks_(user) {
   const settings = getSettings_();
-  const rows = readTable_(SHEET.schedule).filter(function (r) { return r['志工'] === user.name; });
+  const rows = readSchedule_().filter(function (r) { return r['志工'] === user.name; });
   const jobsByName = getJobsByName_();
 
   const days = settings.days.map(function (day) {
@@ -23,6 +23,25 @@ function tasksOfDay_(rows, day, jobsByName) {
     .filter(function (r) { return r['日期'] === day; })
     .map(function (r) { return toTask_(r, jobsByName[r['工作']]); })
     .sort(function (a, b) { return a.start.localeCompare(b.start); });
+}
+
+/**
+ * 讀「排班總表」，志工端和管理端都經過這裡，看到的才會一致：
+ * - 志工、日期、班次、工作有空白的列不算任務（還沒排完）
+ * - 開始或結束沒填時，用「設定」裡那個班次的時間
+ */
+function readSchedule_() {
+  const shifts = {};
+  getSettings_().shifts.forEach(function (s) { shifts[s.name] = s; });
+  return readTable_(SHEET.schedule)
+    .filter(function (r) { return r['志工'] && r['日期'] && r['班次'] && r['工作']; })
+    .map(function (r) {
+      const shift = shifts[r['班次']] || {};
+      return Object.assign({}, r, {
+        '開始': r['開始'] || shift.start || '',
+        '結束': r['結束'] || shift.end || '',
+      });
+    });
 }
 
 function getJobsByName_() {

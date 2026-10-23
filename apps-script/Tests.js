@@ -205,6 +205,55 @@ function testAttendance() {
 }
 
 /**
+ * 總覽「全天場景」的測試。只讀不改（暫時模擬活動日，測完還原）。
+ */
+function testAdminDay() {
+  const volunteers = readTable_(SHEET.volunteers);
+  const admin = volunteers.filter(function (x) { return x['角色'] === '管理者'; })[0];
+  const vol = volunteers.filter(function (x) { return x['角色'] !== '管理者'; })[0];
+  const loginToken = callApi_({ action: 'login', name: admin['姓名'], pin: phoneLast4_(admin['手機']) }).data.token;
+  const volToken = callApi_({ action: 'login', name: vol['姓名'], pin: phoneLast4_(vol['手機']) }).data.token;
+  const adminToken = signAdminToken_(admin['姓名'], getAdminPassword_());
+  const previousTestDay = getTestDay_();
+
+  try {
+    const firstDay = callApi_({ action: 'myTasks', token: volToken }).data.days
+      .filter(function (d) { return d.tasks.length > 0; })[0];
+    setTestDay_(firstDay.date);
+
+    const res = callApi_({
+      action: 'adminData', token: loginToken, adminToken: adminToken,
+      date: firstDay.date, shift: firstDay.tasks[0].shift,
+    });
+    check_('讀得到全天場景', res.ok && res.data.day.date === firstDay.date && res.data.day.isToday);
+    const day = res.data.day;
+    const mine = day.tasks.filter(function (t) { return t.name === vol['姓名']; });
+    const describe = function (list) {
+      return list.map(function (t) { return t.shift + ' ' + t.start + '–' + t.end + ' 工作「' + t.job + '」'; }).join('；');
+    };
+    Logger.log('    志工端：' + describe(firstDay.tasks));
+    Logger.log('    時間軸：' + describe(mine));
+    check_(vol['姓名'] + ' 的任務都在時間軸上', mine.length === firstDay.tasks.length);
+    check_('每項任務都有工作列', day.tasks.every(function (t) {
+      return day.jobs.some(function (j) { return j.name === t.job; });
+    }));
+
+    const shiftCount = function (name) {
+      return day.tasks.filter(function (t) { return t.shift === name; })
+        .map(function (t) { return t.name; })
+        .filter(function (n, i, all) { return all.indexOf(n) === i; }).length;
+    };
+    Logger.log('    ' + day.date + '：' + res.data.shifts.map(function (s) { return s.name + ' ' + shiftCount(s.name) + ' 人'; }).join('、') +
+      '、工作 ' + day.jobs.length + ' 項、主要活動 ' + day.events.length + ' 項');
+    const unavailable = day.tasks.filter(function (t) { return !t.available; });
+    Logger.log('    排到沒空的人：' + (unavailable.map(function (t) { return t.name + '（' + t.shift + ' ' + t.job + '）'; }).join('、') || '沒有'));
+  } finally {
+    setTestDay_(previousTestDay);
+  }
+  Logger.log('全部測試完成。');
+}
+
+/**
  * 第 5 步（管理者密碼、回報清單）的測試。
  * 會暫時寫入「回報」，測完自動還原。記錄裡不會出現密碼和電話。
  */

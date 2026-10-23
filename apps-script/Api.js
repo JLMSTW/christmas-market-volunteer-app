@@ -47,7 +47,9 @@ function getAdminData_(date, shift) {
     reports: reports.reports,
     days: settings.days,
     shifts: settings.shifts,
+    today: todayLabel_(settings),
     attendance: adminAttendance_(slot.date, slot.shift),
+    day: adminDay_(slot.date),
   };
 }
 

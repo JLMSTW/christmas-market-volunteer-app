@@ -8,7 +8,7 @@ function adminAttendance_(date, shift) {
     throw new AppError_('bad_request');
   }
 
-  const schedule = readTable_(SHEET.schedule);
+  const schedule = readSchedule_();
   const jobsByName = getJobsByName_();
   const phones = {};
   readTable_(SHEET.volunteers).forEach(function (v) { phones[v['姓名']] = v['手機']; });
@@ -57,6 +57,64 @@ function adminAttendance_(date, shift) {
     checkinApplies: checkinApplies,
     people: people,
     available: availableUnscheduled_(date, shift, names),
+  };
+}
+
+/**
+ * 管理：總覽的「全天場景」。一天裡每個人每項任務，加上簽到、是否有空、主要活動。
+ * 「現在誰在哪裡」和時間軸都由前端依這份資料畫出來。
+ */
+function adminDay_(date) {
+  const settings = getSettings_();
+  const dayIndex = settings.days.indexOf(date);
+  if (dayIndex === -1) throw new AppError_('bad_request');
+
+  const jobs = readTable_(SHEET.jobs);
+  const jobsByName = {};
+  jobs.forEach(function (j) { jobsByName[j['工作名稱']] = j; });
+  const availability = {};
+  readTable_(SHEET.availability).forEach(function (r) { availability[r['姓名']] = r; });
+  const checkedIn = {};
+  readTable_(SHEET.checkins).forEach(function (r) {
+    if (r['日期'] === date && r['簽到時間']) checkedIn[r['志工']] = true;
+  });
+
+  const todayIndex = settings.days.indexOf(todayLabel_(settings));
+  const tasks = readSchedule_()
+    .filter(function (r) { return r['日期'] === date && r['志工'] && r['工作']; })
+    .map(function (r) {
+      const t = toTask_(r, jobsByName[r['工作']]);
+      const avail = availability[r['志工']];
+      return {
+        name: r['志工'],
+        shift: t.shift,
+        group: t.group,
+        isLeader: t.isLeader,
+        job: t.job,
+        start: t.start,
+        end: t.end,
+        location: t.location,
+        available: Boolean(avail && avail[date + t.shift] === '✓'),
+        checkedIn: Boolean(checkedIn[r['志工']]),
+      };
+    });
+
+  // 工作依「工作說明」的順序；排班總表有但說明沒寫的工作放最後
+  const jobOrder = jobs.map(function (j) { return j['工作名稱']; });
+  tasks.forEach(function (t) { if (jobOrder.indexOf(t.job) === -1) jobOrder.push(t.job); });
+  const usedJobs = jobOrder
+    .filter(function (name) { return tasks.some(function (t) { return t.job === name; }); })
+    .map(function (name) { return { name: name, location: (jobsByName[name] || {})['地點'] || '' }; });
+
+  return {
+    date: date,
+    isToday: dayIndex === todayIndex,
+    checkinApplies: todayIndex !== -1 && dayIndex <= todayIndex,
+    tasks: tasks,
+    jobs: usedJobs,
+    events: getInfo_()
+      .filter(function (i) { return i.type === 'event' && (!i.date || i.date === date); })
+      .map(function (i) { return { time: i.time, text: i.text }; }),
   };
 }
 
