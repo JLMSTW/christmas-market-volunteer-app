@@ -74,6 +74,8 @@ function getEvent_() {
 }
 
 function doPost(e) {
+  // 每次呼叫從頭讀 Sheets（正式環境本來就是；測試時連續呼叫也要一樣）
+  clearTableCache_();
   try {
     const req = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     const action = ACTIONS[req.action];

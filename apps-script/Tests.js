@@ -330,6 +330,7 @@ function restoreSheet_(snapshot) {
   if (lastRow > 1) sheet.getRange(2, 1, lastRow - 1, sheet.getLastColumn()).clearContent();
   const rows = snapshot.values.slice(1);
   if (rows.length) sheet.getRange(2, 1, rows.length, rows[0].length).setValues(rows);
+  clearTableCache_();
 }
 
 function callApi_(req) {

@@ -24,12 +24,32 @@ function getSheet_(sheetName) {
 }
 
 /**
+ * 同一次呼叫裡讀過的分頁先記住，不重複讀（讀一次分頁要 0.1–0.3 秒）。
+ * 每次呼叫結束就消失，所以下一次呼叫一定讀到 Sheets 的最新內容。
+ * 寫入時（withLock_、appendRecord_、updateRecord_）會清掉。
+ */
+let tableCache_ = {};
+let headerCache_ = {};
+
+function clearTableCache_() {
+  tableCache_ = {};
+  headerCache_ = {};
+}
+
+/**
  * 讀一個分頁，第一列當欄位名稱，回傳物件陣列。略過整列空白的列。
  * 每個物件的 _row 是它在分頁裡的列號，更新資料時用。
+ * 回傳的是複本陣列，呼叫端 reverse()、pop() 不會影響記住的內容。
  */
 function readTable_(sheetName) {
+  if (!tableCache_[sheetName]) tableCache_[sheetName] = readTableFromSheet_(sheetName);
+  return tableCache_[sheetName].slice();
+}
+
+function readTableFromSheet_(sheetName) {
   const values = getSheet_(sheetName).getDataRange().getDisplayValues();
   const headers = values[0].map(function (h) { return h.trim(); });
+  headerCache_[sheetName] = headers;
   return values.slice(1)
     .map(function (row, i) {
       const obj = { _row: i + 2 };
@@ -42,10 +62,13 @@ function readTable_(sheetName) {
 
 /** 依欄位名稱找欄號（1 起算）。缺欄位時直接報錯，提醒要在 Sheets 加上。 */
 function columnIndex_(sheet, header) {
-  const headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getDisplayValues()[0]
-    .map(function (h) { return h.trim(); });
-  const i = headers.indexOf(header);
-  if (i === -1) throw new Error('「' + sheet.getName() + '」缺少欄位：' + header);
+  const name = sheet.getName();
+  if (!headerCache_[name]) {
+    headerCache_[name] = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getDisplayValues()[0]
+      .map(function (h) { return h.trim(); });
+  }
+  const i = headerCache_[name].indexOf(header);
+  if (i === -1) throw new Error('「' + name + '」缺少欄位：' + header);
   return i + 1;
 }
 
@@ -59,6 +82,7 @@ function appendRecord_(sheetName, record) {
   });
   const range = sheet.getRange(sheet.getLastRow() + 1, 1, 1, width);
   range.setNumberFormat('@').setValues([row]);
+  delete tableCache_[sheetName];
 }
 
 /** 更新某一列的幾個欄位。 */
@@ -67,13 +91,18 @@ function updateRecord_(sheetName, rowNumber, fields) {
   Object.keys(fields).forEach(function (key) {
     sheet.getRange(rowNumber, columnIndex_(sheet, key)).setNumberFormat('@').setValue(fields[key]);
   });
+  delete tableCache_[sheetName];
 }
 
-/** 寫入時上鎖，避免兩個人同時寫造成重複或覆蓋。 */
+/**
+ * 寫入時上鎖，避免兩個人同時寫造成重複或覆蓋。
+ * 拿到鎖之後清掉記住的分頁：等鎖的期間別人可能剛寫入，要重新讀才準。
+ */
 function withLock_(fn) {
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
+    clearTableCache_();
     return fn();
   } finally {
     lock.releaseLock();
