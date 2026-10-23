@@ -35,6 +35,22 @@ const ACTIONS = {
       return getAdminData_(req.date, req.shift);
     },
   },
+  // 排班：task 是 { date, shift, name, job, start, end, group, note }
+  scheduleAdd: {
+    admin: true,
+    run: function (req) { scheduleAdd_(req.task); return getAdminData_(req.date, req.shift); },
+  },
+  scheduleUpdate: {
+    admin: true,
+    run: function (req) {
+      scheduleUpdate_(req.id, req.expect, req.task, req.applyToGroup);
+      return getAdminData_(req.date, req.shift);
+    },
+  },
+  scheduleRemove: {
+    admin: true,
+    run: function (req) { scheduleRemove_(req.id, req.expect); return getAdminData_(req.date, req.shift); },
+  },
 };
 
 /** date、shift 沒給時，用今天和現在的班次（活動前用第 1 天第 1 班）。 */
@@ -50,6 +66,7 @@ function getAdminData_(date, shift) {
     today: todayLabel_(settings),
     attendance: adminAttendance_(slot.date, slot.shift),
     day: adminDay_(slot.date),
+    schedule: adminSchedule_(slot.date, slot.shift),
   };
 }
 
