@@ -115,7 +115,15 @@ async function render(opts) {
 
   updateNav();
   const y = window.scrollY;
-  const nodes = view(m);
+  let nodes;
+  try {
+    nodes = view(m);
+  } catch (err) {
+    // 畫面畫不出來（例如後端還是舊版本、資料少了欄位）：顯示錯誤，不要一直停在讀取中
+    console.error(err);
+    show(messageScreen(errorText('server_error'), { label: t('retry'), run: () => location.reload() }));
+    return;
+  }
   if (!nodes) return;
   show(nodes);
   window.scrollTo(0, keepScroll ? y : 0);
