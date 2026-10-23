@@ -86,6 +86,7 @@ function adminDay_(date) {
       const t = toTask_(r, jobsByName[r['工作']]);
       const avail = availability[r['志工']];
       return {
+        id: r._row,
         name: r['志工'],
         shift: t.shift,
         group: t.group,

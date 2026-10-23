@@ -5,6 +5,7 @@ import {
   adminPasswordView, adminReportsView, adminComingSoonView, adminAttendanceView,
 } from './views/admin.js';
 import { adminDayView } from './views/adminDay.js';
+import { adminScheduleView, adminReassignView } from './views/adminSchedule.js';
 import { loginView } from './views/login.js';
 import { homeView } from './views/home.js';
 import { tasksView } from './views/tasks.js';
@@ -24,6 +25,7 @@ const state = {
   admin: null, adminLoading: null, reportFilter: 'open',
   // 總覽選的日期班次；null 時由後端決定（今天、現在的班次）
   adminSlot: null,
+  scheduleView: 'job', // 排班畫面：依工作 'job' 或依組別 'group'
 };
 
 /** 傳給各畫面用的工具。 */
@@ -68,6 +70,8 @@ async function adminAct(action, params) {
  *   #/tasks/1/0   第 2 天第 1 項任務的說明
  *   #/notice  #/map  #/report  #/login
  *   #/admin/overview  #/admin/schedule  #/admin/reports  #/admin/content（管理者）
+ *   #/admin/schedule/edit/12?date=…&shift=…   重新指派排班總表第 12 列（日期班次可省略）
+ *   #/admin/schedule/add?job=…&name=…         加人
  */
 const ROUTES = [
   [/^#\/login$/, () => loginView(afterLogin), { public: true }],
@@ -82,7 +86,16 @@ const ROUTES = [
   [/^#\/admin\/overview$/, () => adminDayView(state.admin, selectAdminDay), { admin: true }],
   [/^#\/admin\/overview\/attendance$/, () => adminAttendanceView(state.admin, selectAdminSlot), { admin: true }],
   [/^#\/admin\/reports$/, () => adminReportsView(state.admin, state.reportFilter, selectReportFilter, adminAct), { admin: true }],
-  [/^#\/admin\/(schedule|content)$/, (m) => adminComingSoonView(m[1], state.admin), { admin: true }],
+  [/^#\/admin\/schedule$/, () => adminScheduleView(state.admin, state.scheduleView, selectAdminSlot, selectScheduleView), { admin: true }],
+  [/^#\/admin\/schedule\/edit\/(\d+)(?:\?(.*))?$/, (m) => {
+    const row = state.admin.schedule.rows.find((r) => r.id === Number(m[1]));
+    return adminReassignView(state.admin, row || null, { missing: !row }, adminAct);
+  }, { admin: true, slotFromQuery: true }],
+  [/^#\/admin\/schedule\/add(?:\?(.*))?$/, (m) => {
+    const q = new URLSearchParams(m[1] || '');
+    return adminReassignView(state.admin, null, { job: q.get('job'), name: q.get('name') }, adminAct);
+  }, { admin: true }],
+  [/^#\/admin\/content$/, () => adminComingSoonView('content', state.admin), { admin: true }],
 ];
 
 async function render(opts) {
@@ -104,6 +117,16 @@ async function render(opts) {
   if (routeOpts.admin) {
     if (!state.data.user.isAdmin) { location.replace('#/'); return; }
     if (!getAdminToken()) { state.admin = null; updateNav(); show(adminPasswordView(() => render())); return; }
+    // 從時間軸點進來時，網址帶著日期班次：跟目前不同就切過去並重新讀
+    if (routeOpts.slotFromQuery && state.admin) {
+      const q = new URLSearchParams(hash.split('?')[1] || '');
+      const date = q.get('date');
+      const shift = q.get('shift');
+      if (date && shift && (state.admin.schedule.date !== date || state.admin.schedule.shift !== shift)) {
+        state.adminSlot = { date, shift };
+        state.admin = null;
+      }
+    }
     if (!state.admin) {
       show(messageScreen(t('loading')));
       const result = await loadAdmin();
@@ -171,6 +194,11 @@ function selectAdminDay(date) {
   return selectAdminSlot({ date, shift: state.admin.attendance.shift });
 }
 
+function selectScheduleView(view) {
+  state.scheduleView = view;
+  render({ keepScroll: true });
+}
+
 function selectReportFilter(filter) {
   state.reportFilter = filter;
   render({ keepScroll: true });
@@ -224,6 +252,8 @@ function logout() {
 // 管理頁面開著時每分鐘更新。正在輸入處理備註時先不更新，免得打到一半被清掉。
 setInterval(async () => {
   if (!location.hash.startsWith('#/admin') || !state.admin || document.visibilityState !== 'visible') return;
+  // 重新指派、加人的表單填到一半，不能被重畫清掉
+  if (/^#\/admin\/schedule\/(edit|add)/.test(location.hash)) return;
   const focused = document.activeElement;
   if (focused && (focused.tagName === 'INPUT' || focused.tagName === 'TEXTAREA')) return;
   const result = await loadAdmin();

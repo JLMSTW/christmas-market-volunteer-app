@@ -10,7 +10,7 @@ const LANE_H = 36;
 const SHORT_BAR_PX = 90; // 比這短的色塊，名字放在色塊右邊
 
 // 組別顏色：[文字／框線, 底色]
-const GROUP_COLORS = {
+export const GROUP_COLORS = {
   A: ['#1E5A43', '#E8F0EC'],
   B: ['#24507A', '#EAEFF6'],
   C: ['#7A4B00', '#F6EDE4'],
@@ -18,7 +18,7 @@ const GROUP_COLORS = {
   E: ['#1F5E5E', '#E3F1F1'],
   F: ['#7A2E4A', '#F7E9EE'],
 };
-const NO_GROUP = ['#5C635F', '#F3F5F2'];
+export const NO_GROUP = ['#5C635F', '#F3F5F2'];
 
 // 自動更新重畫時，時間軸保持在原本滑到的位置（依日期記）
 const scrollPositions = {};
@@ -126,7 +126,7 @@ function timeline(day, shifts) {
     const laneCount = Math.max(1, ...bars.map((b) => b.lane + 1));
     rows.push(row(
       h('span', { class: 'tl-label-job' }, h('span', { class: 'tl-job' }, job.name), job.location ? h('span', { class: 'hint tl-loc' }, job.location) : null),
-      bars.map((b) => personBar(b, x, shifts, day.checkinApplies)),
+      bars.map((b) => personBar(b, x, shifts, day.checkinApplies, day.date)),
       laneCount * LANE_H + 6,
       'tl-row-job'));
   });
@@ -194,8 +194,11 @@ function eventMarks(events, x) {
   }, `${ev.time} ${ev.text}`));
 }
 
-/** 一個人的一項任務。顏色＝組別、★＝組長、圓點＝簽到、紅色虛線框＝那班沒空。 */
-function personBar(b, x, shifts, checkinApplies) {
+/**
+ * 一個人的一項任務。顏色＝組別、★＝組長、圓點＝簽到、紅色虛線框＝那班沒空。
+ * 點了進入重新指派（網址帶著日期和班次，排班畫面會切到那一班）。
+ */
+function personBar(b, x, shifts, checkinApplies, date) {
   const task = b.task;
   const [color, bg] = GROUP_COLORS[task.group] || NO_GROUP;
   const left = x(task.start);
@@ -216,11 +219,12 @@ function personBar(b, x, shifts, checkinApplies) {
 
   const style = `left: ${left}px; top: ${top}px; width: ${width}px; --bar-c: ${color}; --bar-bg: ${bg}`;
   const cls = 'tl-bar' + (task.available ? '' : ' tl-bar-unavailable');
+  const href = `#/admin/schedule/edit/${task.id}?` + new URLSearchParams({ date, shift: task.shift }).toString();
   if (width >= SHORT_BAR_PX) {
-    return h('div', { class: cls, style, role: 'img', 'aria-label': label }, content);
+    return h('a', { class: cls, style, href, 'aria-label': label }, content);
   }
   return [
-    h('div', { class: cls, style, role: 'img', 'aria-label': label }),
+    h('a', { class: cls, style, href, 'aria-label': label }),
     h('span', { class: 'tl-outside' + (task.available ? '' : ' tl-outside-unavailable'), style: `left: ${left + width + 6}px; top: ${top}px`, 'aria-hidden': 'true' }, content),
   ];
 }

@@ -562,7 +562,82 @@ h2 { font-size: 16px; font-weight: 700; }
   white-space: nowrap;
   overflow: hidden;
 }
+a.tl-bar { color: var(--text); text-decoration: none; }
 .tl-bar-unavailable { background: var(--alert-bg); border: 1px dashed var(--alert-dot); }
+
+/* 排班 */
+.schedule-controls { display: flex; flex-direction: column; gap: 8px; }
+.schedule-toggles { display: flex; gap: 8px; }
+.schedule-toggles .segmented { flex: 1; }
+.day-tab-flat { height: 44px; }
+.schedule-card { gap: 2px; padding: 14px 16px; }
+.schedule-card .section-head { margin-bottom: 6px; }
+.schedule-loc { font-size: 13px; color: var(--text-2); font-weight: 400; }
+.schedule-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  border-top: 1px solid #EEF1EF;
+  color: var(--text);
+  text-decoration: none;
+}
+.schedule-action { font-size: 13px; color: var(--primary); font-weight: 700; flex-shrink: 0; }
+.schedule-add {
+  min-height: 44px;
+  border-top: 1px solid #EEF1EF;
+  display: flex;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--primary);
+  text-decoration: none;
+}
+.group-badge {
+  width: 34px;
+  height: 24px;
+  flex-shrink: 0;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.chip-link { text-decoration: none; min-height: 36px; display: inline-flex; align-items: center; }
+
+/* 重新指派 */
+.bar-sub { margin-left: auto; padding-right: 8px; }
+.people-pick { display: flex; flex-direction: column; gap: 2px; }
+.people-pick h2 { margin-bottom: 4px; }
+.pick-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 6px 0;
+  border-top: 1px solid #EEF1EF;
+  cursor: pointer;
+}
+.people-pick .link { align-self: flex-start; }
+.field {
+  height: 48px;
+  border: 1px solid #C9D1CC;
+  border-radius: 12px;
+  padding: 0 12px;
+  font-family: inherit;
+  font-size: 16px;
+  color: var(--text);
+  background: var(--white);
+  width: 100%;
+}
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.two-col label { display: block; margin-bottom: 8px; }
+.apply-group { margin-top: 8px; align-items: flex-start; }
+.impact[hidden] { display: none; }
+.btn-danger { height: 48px; font-size: 15px; border: 1px solid var(--alert-text); background: transparent; color: var(--alert-text); }
+.sticky-footer .button-row .btn { height: 52px; }
+.sticky-footer .btn-outline { font-size: 17px; }
 .tl-outside {
   position: absolute;
   height: 30px;

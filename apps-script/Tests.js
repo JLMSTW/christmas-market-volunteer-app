@@ -368,6 +368,111 @@ function testLoginLock() {
   Logger.log('全部測試完成。');
 }
 
+/**
+ * 排班（加人、修改、套用到整組、移除）的測試。
+ * 會暫時改「排班總表」，測完連公式一起還原。
+ */
+function testSchedule() {
+  const volunteers = readTable_(SHEET.volunteers);
+  const admin = volunteers.filter(function (x) { return x['角色'] === '管理者'; })[0];
+  const vol = volunteers.filter(function (x) { return x['角色'] !== '管理者'; })[0];
+  const loginToken = callApi_({ action: 'login', name: admin['姓名'], pin: phoneLast4_(admin['手機']) }).data.token;
+  const volToken = callApi_({ action: 'login', name: vol['姓名'], pin: phoneLast4_(vol['手機']) }).data.token;
+  const adminToken = signAdminToken_(admin['姓名'], getAdminPassword_());
+  const api = function (action, params) {
+    return callApi_(Object.assign({ action: action, token: loginToken, adminToken: adminToken }, params));
+  };
+  const snapshot = snapshotSheetWithFormulas_(SHEET.schedule);
+  const formulaColumn = '地點（自動）';
+
+  try {
+    const firstDay = callApi_({ action: 'myTasks', token: volToken }).data.days
+      .filter(function (d) { return d.tasks.length > 0; })[0];
+    const date = firstDay.date;
+    const shift = firstDay.tasks[0].shift;
+    const slot = { date: date, shift: shift };
+
+    let data = api('adminData', slot).data;
+    const before = data.schedule.rows.length;
+    const volRow = data.schedule.rows.filter(function (r) { return r.name === vol['姓名']; })[0];
+    check_('排班畫面讀得到 ' + vol['姓名'] + ' 這班的任務', Boolean(volRow));
+    const job = data.schedule.jobs.filter(function (j) { return j.name !== volRow.job; })[0] || data.schedule.jobs[0];
+
+    // 加人：寫進空著的列，公式要還在
+    const task = { date: date, shift: shift, name: admin['姓名'], job: job.name, start: '', end: '', group: volRow.group, note: '測試' };
+    data = api('scheduleAdd', Object.assign({ task: task }, slot)).data;
+    const added = data.schedule.rows.filter(function (r) { return r.name === admin['姓名'] && r.note === '測試'; })[0];
+    check_('可以加人', data.schedule.rows.length === before + 1 && Boolean(added));
+    check_('沒填時間時用班次時間', added.start === data.schedule.shiftStart && added.end === data.schedule.shiftEnd);
+    const sheet = getSheet_(SHEET.schedule);
+    check_('加人的那一列，公式欄還在', sheet.getRange(added.id, columnIndex_(sheet, formulaColumn)).getFormula() !== '');
+
+    // 修改
+    const expect = { name: admin['姓名'], date: date, shift: shift, job: job.name };
+    data = api('scheduleUpdate', Object.assign({
+      id: added.id, expect: expect,
+      task: Object.assign({}, task, { start: '12:00', end: '13:30', note: '測試改過' }),
+    }, slot)).data;
+    const updated = data.schedule.rows.filter(function (r) { return r.id === added.id; })[0];
+    check_('可以改時間和特殊事項', updated.start === '12:00' && updated.end === '13:30' && updated.note === '測試改過');
+
+    // 套用到整組：同組的人工作和時間一起改
+    if (volRow.group) {
+      data = api('scheduleUpdate', Object.assign({
+        id: added.id, expect: expect, applyToGroup: true,
+        task: Object.assign({}, task, { start: '12:15', end: '13:45' }),
+      }, slot)).data;
+      const volAfter = data.schedule.rows.filter(function (r) { return r.id === volRow.id; })[0];
+      check_('套用到整組時，同組的人時間一起改', volAfter.start === '12:15' && volAfter.end === '13:45' && volAfter.job === job.name);
+      const volHome = callApi_({ action: 'home', token: volToken }).data;
+      Logger.log('    ' + vol['姓名'] + ' 的任務確認狀態：' + (volHome.status.tasks[date] || '尚未確認'));
+    }
+
+    // 防呆
+    check_('有人同時改過時，不會蓋掉',
+      api('scheduleUpdate', Object.assign({ id: added.id, expect: Object.assign({}, expect, { job: 'xx' }), task: task }, slot)).error === 'schedule_changed');
+    check_('結束時間早於開始時間會被擋下',
+      api('scheduleUpdate', Object.assign({ id: added.id, expect: expect, task: Object.assign({}, task, { start: '15:00', end: '14:00' }) }, slot)).error === 'bad_time');
+    check_('不存在的志工會被擋下',
+      api('scheduleAdd', Object.assign({ task: Object.assign({}, task, { name: '不存在的人' }) }, slot)).error === 'bad_request');
+
+    // 移除：清空內容，公式留著
+    data = api('scheduleRemove', Object.assign({ id: added.id, expect: expect }, slot)).data;
+    check_('可以移除', data.schedule.rows.every(function (r) { return r.id !== added.id; }));
+    check_('移除後那一列的公式還在', sheet.getRange(added.id, columnIndex_(sheet, formulaColumn)).getFormula() !== '');
+  } finally {
+    restoreSheetWithFormulas_(snapshot);
+    Logger.log('    已還原「排班總表」（含公式）。');
+  }
+  Logger.log('全部測試完成。');
+}
+
+/** 連公式一起備份：有公式的格子存公式，其他存值。 */
+function snapshotSheetWithFormulas_(sheetName) {
+  const range = getSheet_(sheetName).getDataRange();
+  const values = range.getValues();
+  const formulas = range.getFormulas();
+  return {
+    name: sheetName,
+    cells: values.map(function (row, i) {
+      return row.map(function (v, j) { return formulas[i][j] || v; });
+    }),
+    formats: range.getNumberFormats(),
+  };
+}
+
+function restoreSheetWithFormulas_(snapshot) {
+  const sheet = getSheet_(snapshot.name);
+  const rows = snapshot.cells.length;
+  const cols = snapshot.cells[0].length;
+  // 測試可能加在最後面的列，先清掉
+  if (sheet.getLastRow() > rows) sheet.getRange(rows + 1, 1, sheet.getLastRow() - rows, sheet.getLastColumn()).clearContent();
+  const range = sheet.getRange(1, 1, rows, cols);
+  range.setNumberFormats(snapshot.formats);
+  range.setValues(snapshot.cells);
+  clearTableCache_();
+}
+
 function snapshotSheet_(sheetName) {
   const sheet = getSheet_(sheetName);
   return { name: sheetName, values: sheet.getDataRange().getValues() };
