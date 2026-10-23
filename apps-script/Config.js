@@ -135,11 +135,21 @@ function getSettings_() {
     })
     .filter(Boolean);
 
+  // 地圖頁的連結：項目寫「連結：名稱」，值是網址
+  const links = rows
+    .map(function (r) {
+      const m = r['項目'].match(/^連結\s*[：:]\s*(.+)$/);
+      return m && r['值'] ? { name: m[1].trim(), url: r['值'], row: r._row } : null;
+    })
+    .filter(Boolean);
+
   return {
     eventName: map['活動名稱'] || '',
     days: days,
     shifts: shifts,
     mapUrl: map['地圖連結'] || '',
+    googleMapsUrl: map['Google 地圖連結'] || '',
+    links: links,
     adminPassword: map['管理者密碼'] || '',
   };
 }

@@ -84,12 +84,3 @@ export function confirmBlock(checkLabel, buttonLabel, run, className) {
     error,
     button);
 }
-
-/** 還沒做的畫面。 */
-export function comingSoonView(tabKey) {
-  return [
-    simpleHeader(t(TABS.find((x) => x.key === tabKey).label)),
-    h('main', { class: 'content' }, h('section', { class: 'card muted' }, t('comingSoon'))),
-    navBar(tabKey),
-  ];
-}

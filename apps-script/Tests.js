@@ -447,6 +447,69 @@ function testSchedule() {
   Logger.log('全部測試完成。');
 }
 
+/**
+ * 會場地圖的測試。「地圖連結」是資料夾時，會上傳一張 1 像素的測試圖再刪掉（進垃圾桶）。
+ * 第一次執行會要求雲端硬碟的權限，按「允許」。
+ */
+function testMap() {
+  const volunteers = readTable_(SHEET.volunteers);
+  const admin = volunteers.filter(function (x) { return x['角色'] === '管理者'; })[0];
+  const vol = volunteers.filter(function (x) { return x['角色'] !== '管理者'; })[0];
+  const loginToken = callApi_({ action: 'login', name: admin['姓名'], pin: phoneLast4_(admin['手機']) }).data.token;
+  const volToken = callApi_({ action: 'login', name: vol['姓名'], pin: phoneLast4_(vol['手機']) }).data.token;
+  const adminToken = signAdminToken_(admin['姓名'], getAdminPassword_());
+
+  let map = callApi_({ action: 'home', token: volToken }).data.map;
+  check_('讀得到地圖資料', Boolean(map) && !map.imageError);
+  Logger.log('    地圖圖片 ' + map.images.length + ' 張：' + (map.images.map(function (i) { return i.title || '（未命名）'; }).join('、') || '沒有'));
+  Logger.log('    連結：' + (map.links.map(function (l) { return l.name; }).join('、') || '沒有') + '｜主要位置 ' + map.places.length + ' 個');
+
+  // 連結：新增、同名更新、刪除（測完還原「設定」）
+  const settingsSnapshot = snapshotSheetWithFormulas_(SHEET.settings);
+  try {
+    const linkCount = map.links.length;
+    check_('一般志工不能新增連結',
+      callApi_({ action: 'adminAddMapLink', token: volToken, adminToken: adminToken, name: 'x', url: 'https://example.com' }).error === 'forbidden');
+    check_('網址要是 https 開頭',
+      callApi_({ action: 'adminAddMapLink', token: loginToken, adminToken: adminToken, name: '測試連結', url: 'example.com' }).error === 'link_url_invalid');
+    map = callApi_({ action: 'adminAddMapLink', token: loginToken, adminToken: adminToken, name: '測試連結', url: 'https://example.com/a' }).data.map;
+    check_('可以新增連結', map.links.length === linkCount + 1 && map.links.some(function (l) { return l.name === '測試連結'; }));
+    map = callApi_({ action: 'adminAddMapLink', token: loginToken, adminToken: adminToken, name: '測試連結', url: 'https://example.com/b' }).data.map;
+    check_('同名的連結會換成新網址，不會多一個',
+      map.links.length === linkCount + 1 && map.links.filter(function (l) { return l.name === '測試連結'; })[0].url === 'https://example.com/b');
+    map = callApi_({ action: 'adminDeleteMapLink', token: loginToken, adminToken: adminToken, name: '測試連結' }).data.map;
+    check_('可以刪除連結', map.links.length === linkCount);
+  } finally {
+    restoreSheetWithFormulas_(settingsSnapshot);
+  }
+
+  if (!map.canUpload) {
+    Logger.log('    「地圖連結」還不是雲端硬碟資料夾，略過上傳測試。');
+    Logger.log('全部測試完成。');
+    return;
+  }
+
+  const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+  check_('一般志工不能上傳',
+    callApi_({ action: 'adminUploadMap', token: volToken, adminToken: adminToken, title: 'x', mimeType: 'image/png', data: png }).error === 'forbidden');
+
+  const before = map.images.length;
+  map = callApi_({
+    action: 'adminUploadMap', token: loginToken, adminToken: adminToken,
+    title: 'zz 測試地圖', mimeType: 'image/png', data: png,
+  }).data.map;
+  const uploaded = map.images.filter(function (i) { return i.title === 'zz 測試地圖'; })[0];
+  check_('管理者可以上傳，馬上出現在清單', map.images.length === before + 1 && Boolean(uploaded));
+  check_('上傳的圖片已設成知道連結的人可以看',
+    DriveApp.getFileById(uploaded.id).getSharingAccess() === DriveApp.Access.ANYONE_WITH_LINK);
+
+  map = callApi_({ action: 'adminDeleteMap', token: loginToken, adminToken: adminToken, id: uploaded.id }).data.map;
+  check_('可以刪除', map.images.length === before);
+  check_('不在地圖資料夾裡的檔案不能刪',
+    callApi_({ action: 'adminDeleteMap', token: loginToken, adminToken: adminToken, id: SpreadsheetApp.getActive().getId() }).error === 'bad_request');
+  Logger.log('全部測試完成。');
+}
+
 /** 連公式一起備份：有公式的格子存公式，其他存值。 */
 function snapshotSheetWithFormulas_(sheetName) {
   const range = getSheet_(sheetName).getDataRange();

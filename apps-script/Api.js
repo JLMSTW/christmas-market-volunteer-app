@@ -51,6 +51,23 @@ const ACTIONS = {
     admin: true,
     run: function (req) { scheduleRemove_(req.id, req.expect); return getAdminData_(req.date, req.shift); },
   },
+  // 地圖：管理者在地圖頁上傳、刪除，回傳最新的 home 資料
+  adminUploadMap: {
+    admin: true,
+    run: function (req, user) { adminUploadMap_(req.title, req.mimeType, req.data); return getHome_(user); },
+  },
+  adminDeleteMap: {
+    admin: true,
+    run: function (req, user) { adminDeleteMap_(req.id); return getHome_(user); },
+  },
+  adminAddMapLink: {
+    admin: true,
+    run: function (req, user) { adminAddMapLink_(req.name, req.url); return getHome_(user); },
+  },
+  adminDeleteMapLink: {
+    admin: true,
+    run: function (req, user) { adminDeleteMapLink_(req.name); return getHome_(user); },
+  },
 };
 
 /** date、shift 沒給時，用今天和現在的班次（活動前用第 1 天第 1 班）。 */
@@ -78,6 +95,7 @@ function getHome_(user) {
     event: getEvent_(),
     days: days,
     info: getInfo_(),
+    map: getMap_(),
     notice: getNotice_(),
     status: getStatus_(user, settings, days),
     reports: getMyReports_(user),
@@ -89,7 +107,7 @@ function getHome_(user) {
 /** 活動基本資料（不含管理者密碼等內部設定）。 */
 function getEvent_() {
   const s = getSettings_();
-  return { name: s.eventName, days: s.days, shifts: s.shifts, mapUrl: s.mapUrl };
+  return { name: s.eventName, days: s.days, shifts: s.shifts };
 }
 
 function doPost(e) {

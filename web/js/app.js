@@ -1,6 +1,6 @@
 import { call, getToken, setToken, getAdminToken } from './api.js';
 import { t, errorText } from './i18n.js';
-import { messageScreen, comingSoonView, setNavState } from './views/common.js';
+import { messageScreen, setNavState } from './views/common.js';
 import {
   adminPasswordView, adminReportsView, adminComingSoonView, adminAttendanceView,
 } from './views/admin.js';
@@ -12,6 +12,7 @@ import { tasksView } from './views/tasks.js';
 import { taskView } from './views/task.js';
 import { noticeView } from './views/notice.js';
 import { reportView } from './views/report.js';
+import { mapView } from './views/map.js';
 import { defaultDayIndex } from './model.js';
 
 // 打開 App 後超過這麼久，回到畫面時重新讀一次資料
@@ -79,7 +80,7 @@ const ROUTES = [
   [/^#\/tasks(?:\/(\d+))?$/, (m) => tasksView(state.data, pickDay(m[1]), selectDay, ctx)],
   [/^#\/tasks\/(\d+)\/(\d+)$/, (m) => taskView(state.data, Number(m[1]), Number(m[2]))],
   [/^#\/notice$/, () => noticeView(state.data, ctx)],
-  [/^#\/map$/, () => comingSoonView('map')],
+  [/^#\/map$/, () => mapView(state.data, ctx)],
   [/^#\/report$/, () => reportView(state.data, ctx)],
   // 「管理」先打開總覽的全天場景（設計稿的預設畫面）
   [/^#\/admin\/?$/, () => { location.replace('#/admin/overview'); return null; }],

@@ -6,6 +6,7 @@ const INFO_TYPES = {
   '緊急聯絡人': 'emergency',
   '主要活動': 'event',
   '公告': 'notice',
+  '地點': 'place', // 地圖頁的「主要位置」，內容寫「名稱：說明」
 };
 
 function getInfo_() {

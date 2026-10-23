@@ -361,6 +361,74 @@ h2 { font-size: 16px; font-weight: 700; }
 .badge-done { color: var(--primary); background: var(--primary-soft); }
 .badge-open { color: var(--warn-text); background: var(--warn-bg); }
 
+/* ---- 會場地圖 ---- */
+
+.map-card { gap: 10px; }
+.map-wrap { position: relative; }
+.map-frame { overflow: auto; border-radius: 12px; background: var(--bg); max-height: 70vh; -webkit-overflow-scrolling: touch; }
+.map-frame[hidden] { display: none; }
+.map-img { display: block; width: 100%; max-width: none; height: auto; }
+.zoom-controls { position: absolute; right: 8px; bottom: 8px; display: flex; flex-direction: column; gap: 6px; }
+.zoom-btn {
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--white);
+  color: var(--text);
+  font-size: 22px;
+  font-family: inherit;
+  cursor: pointer;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+}
+.zoom-btn:disabled { opacity: 0.4; cursor: default; }
+.add-btn {
+  border: none;
+  border-radius: 22px;
+  background: var(--primary);
+  color: var(--white);
+  font-size: 22px;
+  font-family: inherit;
+  cursor: pointer;
+}
+.add-btn:disabled { opacity: 0.5; }
+.link-danger { color: var(--alert-text); min-height: 44px; }
+.add-wrap { position: relative; }
+.add-menu {
+  position: absolute;
+  right: 0;
+  top: 50px;
+  z-index: 10;
+  min-width: 180px;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+}
+.add-menu[hidden] { display: none; }
+.add-menu-item {
+  min-height: 44px;
+  border: none;
+  background: none;
+  text-align: left;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 15px;
+  color: var(--text);
+  cursor: pointer;
+}
+.add-menu-item:hover { background: var(--bg); }
+.link-card { padding: 4px 12px 4px 18px; }
+.link-main { flex: 1; display: flex; align-items: center; gap: 12px; min-height: 60px; color: var(--text); text-decoration: none; }
+.link-main .icon { color: var(--primary); }
+.banner-ok[hidden] { display: none; }
+.place-row { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-top: 1px solid #EEF1EF; }
+.place-row:first-of-type { border-top: none; }
+
 /* ---- 管理 ---- */
 
 .segmented {
