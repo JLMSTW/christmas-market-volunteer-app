@@ -67,11 +67,6 @@ export function adminShell(active, admin, extraHeader, body) {
   ];
 }
 
-export function adminComingSoonView(tabKey, admin) {
-  return adminShell(tabKey, admin, null,
-    h('main', { class: 'content' }, h('section', { class: 'card muted' }, t('comingSoon'))));
-}
-
 // ---- 總覽 ----
 
 /** 總覽上方的「全天場景／出勤狀況」切換。 */

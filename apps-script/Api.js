@@ -68,6 +68,16 @@ const ACTIONS = {
     admin: true,
     run: function (req, user) { adminDeleteMapLink_(req.name); return getHome_(user); },
   },
+  // 內容編輯：kind 是 notice（公告）、event（主要活動）、emergency（緊急聯絡人）、guide（志工須知）、job（工作說明）
+  adminContent: { admin: true, run: function () { return adminContent_(); } },
+  adminSaveContent: {
+    admin: true,
+    run: function (req) { adminSaveContent_(req.kind, req.id, req.expect, req.values); return adminContent_(); },
+  },
+  adminDeleteContent: {
+    admin: true,
+    run: function (req) { adminDeleteContent_(req.kind, req.id, req.expect); return adminContent_(); },
+  },
 };
 
 /** date、shift 沒給時，用今天和現在的班次（活動前用第 1 天第 1 班）。 */

@@ -510,6 +510,78 @@ function testMap() {
   Logger.log('全部測試完成。');
 }
 
+/**
+ * 內容編輯的測試：公告、主要活動、緊急聯絡人、志工須知、工作說明的新增、修改、刪除。
+ * 會暫時改「資訊」「志工須知」「工作說明」，測完連公式一起還原。
+ */
+function testContent() {
+  const volunteers = readTable_(SHEET.volunteers);
+  const admin = volunteers.filter(function (x) { return x['角色'] === '管理者'; })[0];
+  const vol = volunteers.filter(function (x) { return x['角色'] !== '管理者'; })[0];
+  const loginToken = callApi_({ action: 'login', name: admin['姓名'], pin: phoneLast4_(admin['手機']) }).data.token;
+  const volToken = callApi_({ action: 'login', name: vol['姓名'], pin: phoneLast4_(vol['手機']) }).data.token;
+  const adminToken = signAdminToken_(admin['姓名'], getAdminPassword_());
+  const api = function (action, params) {
+    return callApi_(Object.assign({ action: action, token: loginToken, adminToken: adminToken }, params));
+  };
+  const snapshots = [SHEET.info, SHEET.notice, SHEET.jobs].map(snapshotSheetWithFormulas_);
+
+  try {
+    let c = api('adminContent', {}).data;
+    check_('讀得到內容編輯資料', Boolean(c.spreadsheetUrl) && Array.isArray(c.job));
+    Logger.log('    公告 ' + c.notice.length + '、主要活動 ' + c.event.length + '、緊急聯絡人 ' + c.emergency.length +
+      '、志工須知 ' + c.guide.length + '、工作 ' + c.job.length);
+    check_('一般志工讀不到', callApi_({ action: 'adminContent', token: volToken, adminToken: adminToken }).error === 'forbidden');
+
+    // 公告：發布 → 志工首頁看得到 → 下架
+    c = api('adminSaveContent', { kind: 'notice', values: { text: '測試公告', date: '' } }).data;
+    const notice = c.notice.filter(function (n) { return n.text === '測試公告'; })[0];
+    check_('可以發布公告（沒選日期＝每天）', Boolean(notice) && notice.date === '每天');
+    const home = callApi_({ action: 'home', token: volToken }).data;
+    check_('志工首頁拿得到這則公告', home.info.some(function (i) { return i.type === 'notice' && i.text === '測試公告'; }));
+    c = api('adminDeleteContent', { kind: 'notice', id: notice.id, expect: '測試公告' }).data;
+    check_('可以下架公告', !c.notice.some(function (n) { return n.text === '測試公告'; }));
+
+    // 主要活動：時間範圍
+    c = api('adminSaveContent', { kind: 'event', values: { text: '測試活動', date: c.days[0], time: '13:00～15:00' } }).data;
+    const ev = c.event.filter(function (e) { return e.text === '測試活動'; })[0];
+    check_('可以新增主要活動', Boolean(ev) && ev.date === c.days[0]);
+    check_('時間格式錯會被擋下',
+      api('adminSaveContent', { kind: 'event', values: { text: 'x', time: '下午' } }).error === 'bad_time_format');
+    c = api('adminSaveContent', { kind: 'event', id: ev.id, expect: '測試活動', values: { text: '測試活動改', date: c.days[0], time: '14:00' } }).data;
+    check_('可以修改主要活動', c.event.some(function (e) { return e.id === ev.id && e.text === '測試活動改' && e.time === '14:00'; }));
+    check_('畫面上的資料過時時不會蓋掉',
+      api('adminSaveContent', { kind: 'event', id: ev.id, expect: '測試活動', values: { text: 'x' } }).error === 'content_changed');
+
+    // 志工須知：沒填順序時排最後
+    const lastOrder = c.guide.reduce(function (m, g) { return Math.max(m, Number(g.order) || 0); }, 0);
+    c = api('adminSaveContent', { kind: 'guide', values: { title: '測試須知', text: '內容' } }).data;
+    const guide = c.guide.filter(function (g) { return g.title === '測試須知'; })[0];
+    check_('新增志工須知，排在最後', Boolean(guide) && Number(guide.order) === lastOrder + 1);
+
+    // 工作說明：不能重複、不能改名、排了人不能刪
+    const usedJob = readSchedule_()[0];
+    if (usedJob) {
+      const j = c.job.filter(function (x) { return x.name === usedJob['工作']; })[0];
+      check_('已經排了人的工作不能刪',
+        api('adminDeleteContent', { kind: 'job', id: j.id, expect: j.name }).error === 'job_in_use');
+      check_('工作名稱不能重複',
+        api('adminSaveContent', { kind: 'job', values: { name: j.name } }).error === 'job_exists');
+    }
+    c = api('adminSaveContent', { kind: 'job', values: { name: '測試工作', location: '測試區', needed: '2' } }).data;
+    const job = c.job.filter(function (x) { return x.name === '測試工作'; })[0];
+    check_('可以新增工作', Boolean(job) && job.location === '測試區' && job.needed === '2');
+    c = api('adminSaveContent', { kind: 'job', id: job.id, expect: '測試工作', values: { name: '改名', location: '新地點' } }).data;
+    check_('修改工作時名稱不會變', c.job.some(function (x) { return x.id === job.id && x.name === '測試工作' && x.location === '新地點'; }));
+    c = api('adminDeleteContent', { kind: 'job', id: job.id, expect: '測試工作' }).data;
+    check_('沒排人的工作可以刪', !c.job.some(function (x) { return x.name === '測試工作'; }));
+  } finally {
+    snapshots.forEach(restoreSheetWithFormulas_);
+    Logger.log('    已還原「資訊」「志工須知」「工作說明」。');
+  }
+  Logger.log('全部測試完成。');
+}
+
 /** 連公式一起備份：有公式的格子存公式，其他存值。 */
 function snapshotSheetWithFormulas_(sheetName) {
   const range = getSheet_(sheetName).getDataRange();

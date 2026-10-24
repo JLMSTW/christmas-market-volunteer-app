@@ -676,6 +676,26 @@ a.tl-bar { color: var(--text); text-decoration: none; }
 }
 .chip-link { text-decoration: none; min-height: 36px; display: inline-flex; align-items: center; }
 
+/* 內容編輯 */
+.content-links, .content-list { gap: 0; padding: 4px 16px; }
+.entry-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 8px 0;
+  border-top: 1px solid #EEF1EF;
+  color: var(--text);
+  text-decoration: none;
+}
+.content-links .entry-row:first-child, .content-list .entry-row:first-child { border-top: none; }
+.content-list .muted { padding: 12px 0; }
+.notice-item { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; border-top: 1px solid #EEF1EF; }
+.notice-item:nth-child(2) { border-top: none; }
+.notice-text { white-space: pre-line; }
+.btn-inline { flex: 0 0 auto; padding: 0 16px; }
+.sheet-link { align-self: center; font-size: 14px; font-weight: 500; min-height: 44px; display: flex; align-items: center; }
+
 /* 重新指派 */
 .bar-sub { margin-left: auto; padding-right: 8px; }
 .people-pick { display: flex; flex-direction: column; gap: 2px; }

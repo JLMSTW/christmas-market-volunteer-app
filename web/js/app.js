@@ -1,9 +1,8 @@
 import { call, getToken, setToken, getAdminToken } from './api.js';
 import { t, errorText } from './i18n.js';
 import { messageScreen, setNavState } from './views/common.js';
-import {
-  adminPasswordView, adminReportsView, adminComingSoonView, adminAttendanceView,
-} from './views/admin.js';
+import { adminPasswordView, adminReportsView, adminAttendanceView } from './views/admin.js';
+import { adminContentView, adminContentListView, adminContentEditView } from './views/adminContent.js';
 import { adminDayView } from './views/adminDay.js';
 import { adminScheduleView, adminReassignView } from './views/adminSchedule.js';
 import { loginView } from './views/login.js';
@@ -27,6 +26,7 @@ const state = {
   // 總覽選的日期班次；null 時由後端決定（今天、現在的班次）
   adminSlot: null,
   scheduleView: 'job', // 排班畫面：依工作 'job' 或依組別 'group'
+  content: null, // 內容編輯的資料（進內容編輯時才讀）
 };
 
 /** 傳給各畫面用的工具。 */
@@ -64,6 +64,19 @@ async function adminAct(action, params) {
   }
 }
 
+/** 內容編輯的寫入動作。成功後重畫；志工端的首頁資料也在背景重新讀，讓管理者自己的首頁跟著更新。 */
+async function contentAct(action, params) {
+  try {
+    state.content = await call(action, params);
+    load();
+    render({ keepScroll: true });
+  } catch (err) {
+    if (err.code === 'auth_required') logout();
+    else if (err.code === 'admin_required' || err.code === 'forbidden') { state.admin = null; state.content = null; render(); }
+    throw err;
+  }
+}
+
 /**
  * 網址 hash 對應畫面：
  *   #/            首頁
@@ -73,6 +86,7 @@ async function adminAct(action, params) {
  *   #/admin/overview  #/admin/schedule  #/admin/reports  #/admin/content（管理者）
  *   #/admin/schedule/edit/12?date=…&shift=…   重新指派排班總表第 12 列（日期班次可省略）
  *   #/admin/schedule/add?job=…&name=…         加人
+ *   #/admin/content/job   #/admin/content/job/5   #/admin/content/job/new   內容編輯（job、event、emergency、guide）
  */
 const ROUTES = [
   [/^#\/login$/, () => loginView(afterLogin), { public: true }],
@@ -96,7 +110,9 @@ const ROUTES = [
     const q = new URLSearchParams(m[1] || '');
     return adminReassignView(state.admin, null, { job: q.get('job'), name: q.get('name') }, adminAct);
   }, { admin: true }],
-  [/^#\/admin\/content$/, () => adminComingSoonView('content', state.admin), { admin: true }],
+  [/^#\/admin\/content$/, () => adminContentView(state.admin, state.content, contentAct), { admin: true, content: true }],
+  [/^#\/admin\/content\/(job|event|emergency|guide)$/, (m) => adminContentListView(state.admin, state.content, m[1]), { admin: true, content: true }],
+  [/^#\/admin\/content\/(job|event|emergency|guide)\/(\d+|new)$/, (m) => adminContentEditView(state.admin, state.content, m[1], m[2], contentAct), { admin: true, content: true }],
 ];
 
 async function render(opts) {
@@ -134,6 +150,17 @@ async function render(opts) {
       if (location.hash !== hash) return;
       if (result === 'auth') { render(); return; } // 憑證失效：重畫後會顯示密碼畫面
       if (result !== 'ok') return; // 其他錯誤：loadAdmin 已顯示錯誤畫面
+    }
+    if (routeOpts.content && !state.content) {
+      show(messageScreen(t('loading')));
+      try {
+        state.content = await call('adminContent');
+      } catch (err) {
+        if (err.code === 'admin_required' || err.code === 'forbidden') { state.admin = null; render(); return; }
+        show(messageScreen(errorText(err.code), { label: t('retry'), run: () => render() }));
+        return;
+      }
+      if (location.hash !== hash) return;
     }
   }
 
@@ -246,6 +273,7 @@ function logout() {
   setToken(null);
   state.data = null;
   state.admin = null;
+  state.content = null;
   state.opened.clear();
   location.hash = '#/login';
 }
@@ -254,7 +282,7 @@ function logout() {
 setInterval(async () => {
   if (!location.hash.startsWith('#/admin') || !state.admin || document.visibilityState !== 'visible') return;
   // 重新指派、加人的表單填到一半，不能被重畫清掉
-  if (/^#\/admin\/schedule\/(edit|add)/.test(location.hash)) return;
+  if (/^#\/admin\/(schedule\/(edit|add)|content)/.test(location.hash)) return;
   const focused = document.activeElement;
   if (focused && (focused.tagName === 'INPUT' || focused.tagName === 'TEXTAREA')) return;
   const result = await loadAdmin();
